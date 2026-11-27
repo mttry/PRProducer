@@ -1,0 +1,10 @@
+# Training stack used for PREditor (ms-swift on Ascend NPU; the CUDA equivalents work too).
+-r requirements.txt
+torch>=2.6
+transformers>=5.0
+peft>=0.20
+swift>=4.5.3
+qwen-vl-utils
+decord
+av
+rembg

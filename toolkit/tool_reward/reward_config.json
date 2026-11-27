@@ -1,0 +1,58 @@
+{
+  "version": "premiere-tool-call-semantic-v1",
+  "createClip": {
+    "fields": {
+      "trackType": 0.35,
+      "trackIndex": 0.15,
+      "projectItemAlias": 0.08,
+      "sequenceAlias": 0.08,
+      "timelineInterval": 0.14,
+      "sourceInterval": 0.15,
+      "audioLinking": 0.05
+    },
+    "caps": {
+      "missingTrackType": 0.2,
+      "wrongTrackType": 0.3,
+      "wrongProjectItemAlias": 0.55,
+      "wrongSequenceAlias": 0.6
+    }
+  },
+  "toolWeights": {
+    "create_clip_from_project_item": 4.0,
+    "create_graphic_clip": 3.0,
+    "insert_graphic_clip": 3.0,
+    "add_graphic_text_layer": 3.0,
+    "add_transition": 3.0,
+    "ensure_clip_effect": 2.0,
+    "set_clip_motion": 1.5,
+    "set_clip_opacity": 1.5,
+    "set_clip_effect_param_keyframes": 1.5,
+    "default": 1.0
+  },
+  "motionFields": {
+    "position": 0.3,
+    "scale": 0.2,
+    "scaleWidth": 0.1,
+    "rotation": 0.1,
+    "anchorPoint": 0.1,
+    "uniformScale": 0.05,
+    "crop": 0.1,
+    "antiFlicker": 0.05
+  },
+  "opacityFields": {
+    "opacity": 0.6,
+    "blendMode": 0.4
+  },
+  "numericTolerances": {
+    "position": 0.05,
+    "anchorPoint": 0.05,
+    "scale": 5.0,
+    "scaleWidth": 5.0,
+    "rotation": 10.0,
+    "opacity": 10.0,
+    "crop": 5.0,
+    "antiFlicker": 1.0,
+    "keyframeTimeSeconds": 0.2,
+    "generic": 1.0
+  }
+}

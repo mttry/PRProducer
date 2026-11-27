@@ -1,0 +1,23 @@
+PRProducer: Automated Video Creation with a Human-Like Creative Workflow
+Copyright 2026 PRProducer Authors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Third-party components
+----------------------
+No third-party source code is vendored in this repository. Every dependency is
+installed by the user through a package manager or referenced as an external
+program; see docs/third-party-inventory.md for the complete list, versions and
+licenses.
+
+Font files are not distributed with this repository: scripts/fetch_fonts.py
+downloads Google Fonts families, which are licensed under the SIL Open Font
+License 1.1. The Font Software is provided "AS IS", without warranty.
+
+Adobe Premiere Pro, Adobe Media Encoder and the Adobe UXP Developer Tool are
+trademarks of Adobe Inc. This project generates project files and scripts them
+through Adobe's public APIs; it does not redistribute Adobe software.

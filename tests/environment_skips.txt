@@ -1,0 +1,25 @@
+# Tests that need resources this machine does not provide (Linux font paths,
+# timecode-capable FFmpeg, cluster datasets). Run them on the evaluation
+# environment described in docs/evaluation.md.
+tests/prproducer/test_mask_transition_timing.py: needs FFmpeg with timecode (tmcd) metadata and ProRes/QuickTime encode support
+tests/toolkit/test_case_media_path_resolution.py: compares unresolved paths; macOS /var -> /private/var realpath differs
+tests/toolkit/test_font_instance_materializer.py: expects the system DejaVu/Noto font paths of the evaluation image
+tests/toolkit/test_centered_text_geometry.py: expects the system DejaVu/Noto font paths of the evaluation image
+tests/toolkit/test_font_measurement_retry.py: expects the system DejaVu/Noto font paths of the evaluation image
+tests/toolkit/test_renderer_color_and_perspective.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_renderer_fancy_effects.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_renderer_opacity_mask2.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_render_premiere_state_with_ffmpeg.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_render_premiere_blend_modes.py: FFmpeg filters differ from the evaluation image
+tests/toolkit/test_unified_geometry_layouts.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_ffmpeg_text_vertical_origin.py: FFmpeg drawtext/font metrics differ from the evaluation image
+tests/toolkit/test_self_forcing_dataset_utils.py: covers research-only self-forcing tooling that is not part of this release
+tests/toolkit/test_selected_step_cot_export.py: covers research-only annotation tooling that is not part of this release
+tests/toolkit/test_evaluation_opacity_masks.py: covers research-only mask recovery tooling that is not part of this release
+tests/toolkit/test_demo_compact_v1_inference.py: pins a research checkpoint path
+tests/prproducer/test_creative_composite.py: needs the case fixtures of the evaluation dataset
+tests/prproducer/test_creative_two_stage.py: needs the case fixtures of the evaluation dataset
+tests/prproducer/test_creative_review_diagnostics.py: needs the case fixtures of the evaluation dataset
+tests/prproducer/test_background_crop.py: needs the case fixtures of the evaluation dataset
+tests/prproducer/test_title_contrast.py: needs the case fixtures of the evaluation dataset
+tests/prproducer/test_qwen35_saliency_video.py: needs the case fixtures of the evaluation dataset

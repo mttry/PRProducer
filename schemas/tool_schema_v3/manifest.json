@@ -1,0 +1,7 @@
+{
+  "schema_version": "v3-absolute-20261026",
+  "schema_sha256": "c9f494af79b036858f0af0716dd2fa4b51fb420fc529897432289e10288b7f24",
+  "tool_count": 46,
+  "source": "build_bbox_tool_schema.py",
+  "parent_schema": "tool_schema_bbox_v2_20261021"
+}

@@ -1,0 +1,32 @@
+{
+ "minLayers": 50,
+ "styles": {
+  "bold sans-serif": 9376,
+  "regular sans-serif": 8652,
+  "black sans-serif": 8148,
+  "bold condensed sans-serif": 3071,
+  "medium sans-serif": 1734,
+  "light sans-serif": 1576,
+  "thin sans-serif": 1242,
+  "regular script": 941,
+  "bold display": 451,
+  "regular serif": 428,
+  "black display": 311,
+  "regular condensed sans-serif": 232,
+  "regular display": 215,
+  "regular handwritten": 210,
+  "light condensed sans-serif": 205,
+  "black condensed sans-serif": 168,
+  "bold script": 113,
+  "bold condensed display": 108,
+  "light condensed handwritten": 107,
+  "medium condensed sans-serif": 105,
+  "bold serif": 101,
+  "bold slab serif": 87,
+  "bold handwritten": 74,
+  "light script": 58,
+  "medium display": 58,
+  "black serif": 56,
+  "regular monospace": 54
+ }
+}

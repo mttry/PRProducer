@@ -1,0 +1,388 @@
+import copy
+import unittest
+
+from prproducer import creative_composite as comp
+from prproducer import creative_server_orchestrator as orch
+from prproducer import creative_two_stage as stage
+
+
+def item(order, type_, role=None, cls=None, **kw):
+    value = {k: None for k in stage.ASSET_KEYS}
+    value.update(asset_order=order, type=type_, composition_role=role, asset_class=cls, usage_scope='group')
+    value.update(kw)
+    return value
+
+
+STYLE = {'look': 'warm golden-hour live action', 'palette': ['#1F3A4D', '#E8C28A', '#F5EBCD'],
+         'title_style': 'bold condensed sans-serif', 'title_color': '#F5EBCD',
+         'brand_style': 'black sans-serif', 'brand_color': '#E8C28A', 'title_region': 'lower-left',
+         'effect_family': 'soft warm light leaks', 'finale_background': 'continue_last'}
+
+
+def inventory(mode='continue_last'):
+    s1 = [item(1, 'video', 'background', 'semantic', query='mountain sunrise'),
+          item(2, 'text', 'text', text_content='Into the wild'),
+          item(3, 'video', 'effect', 'effect', effect_role='atmosphere', query='soft warm light leak overlay')]
+    s2 = [item(1, 'video', 'background', 'semantic', query='sunlit coast'),
+          item(2, 'text', 'text', text_content='Chase the horizon')]
+    backdrop = (item(1, 'video', 'background', 'semantic', query='sunlit coast') if mode == 'continue_last'
+                else item(1, 'image', 'background', 'semantic', prompt='soft teal gradient backdrop with bokeh'))
+    finale = [backdrop, item(2, 'image', 'foreground', 'semantic', prompt='compass emblem'),
+              item(3, 'text', 'text', text_content='WANDER')]
+    main = [item(1, 'sequence', source_sequence_id='seq_scene_1'),
+            item(2, 'sequence', source_sequence_id='seq_scene_2'),
+            item(3, 'sequence', source_sequence_id='seq_finale'),
+            item(4, 'audio', None, 'semantic', query='uplifting acoustic', usage_scope='global')]
+    style = dict(STYLE, finale_background=mode)
+    return {'case_id': 'comp_02', 'final_sequence_id': 'seq_main', 'film_style': style,
+            'sequences': [
+                {'sequence_id': 'seq_scene_1', 'sequence_name': 'Mountains', 'scene_role': 'content', 'assets': s1},
+                {'sequence_id': 'seq_scene_2', 'sequence_name': 'Coast', 'scene_role': 'content', 'assets': s2},
+                {'sequence_id': 'seq_finale', 'sequence_name': 'Finale', 'scene_role': 'finale', 'assets': finale},
+                {'sequence_id': 'seq_main', 'sequence_name': 'Main', 'scene_role': 'main', 'assets': main}]}
+
+
+REQUEST = {'case_id': 'comp_02', 'asset_inventory': []}
+
+
+def arrangement(**kw):
+    value = {'film_target': ' '.join(['word'] * 60), 'content_order': ['seq_scene_2', 'seq_scene_1'],
+             'replace': [],
+             'add': [{'sequence_id': 'seq_scene_2', 'source': {'sequence_id': 'seq_scene_1', 'asset_order': 3}}],
+             'drop': [],
+             'scene_summaries': [{'sequence_id': 'seq_scene_1', 'summary': 'the mountain scene'},
+                                 {'sequence_id': 'seq_scene_2', 'summary': 'coast scene'},
+                                 {'sequence_id': 'seq_finale', 'summary': 'brand finale scene'}],
+             'reason': 'r'}
+    value.update(kw)
+    return value
+
+
+def transitions(*cuts, opening='fade_in', mask_set='spray_paint_grunge'):
+    rows = []
+    for i, (mechanism, direction, query) in enumerate(cuts, 1):
+        rows.append({'after_scene': i, 'mechanism': mechanism, 'push_direction': direction,
+                     'asset_query': query, 'reason': 'r'})
+    return {'film_target': ' '.join(['word'] * 60), 'opening_entrance': opening,
+            'mask_set_id': mask_set, 'cuts': rows}
+
+
+class CompositeTest(unittest.TestCase):
+    def test_dynamic_matte_policy_rejects_other_cut_mechanisms(self):
+        self.assertEqual(comp.CUT_MECHANISMS, ('mask_reveal',))
+        for mechanism in ('crossfade', 'push', 'blur_dissolve', 'light_flash', 'zoom_through'):
+            value = transitions((mechanism, None, None), (mechanism, None, None))
+            self.assertTrue(comp.validate_transitions(value, 3), mechanism)
+
+    def test_dynamic_matte_policy_does_not_silently_downgrade(self):
+        value = transitions(('mask_reveal', None, 'ink bleed transition matte'),
+                            ('mask_reveal', None, 'ink bleed transition matte'))
+        with self.assertRaisesRegex(ValueError, 'Dynamic mask required'):
+            comp.resolve_required_masks(value, {1: 'No usable moving matte'})
+        self.assertEqual(value['cuts'][0]['mechanism'], 'mask_reveal')
+        self.assertEqual(comp.resolve_required_masks(value, {}), value)
+
+    def test_inventory_and_style(self):
+        self.assertEqual(comp.validate_composite_acquisition(inventory(), REQUEST), [])
+        self.assertEqual(comp.validate_composite_acquisition(inventory('brand_backdrop'), REQUEST), [])
+        bad = inventory()
+        bad['film_style']['title_style'] = 'fancy'
+        bad['film_style']['finale_background'] = 'hero'
+        errors = comp.validate_composite_acquisition(bad, REQUEST)
+        self.assertTrue(any('title_style' in e for e in errors) and any('finale_background' in e for e in errors))
+        bad = inventory()   # continue_last must copy the LAST content plate's query
+        bad['sequences'][2]['assets'][0]['query'] = 'mountain sunrise'
+        self.assertTrue(any('copied exactly' in e for e in comp.validate_composite_acquisition(bad, REQUEST)))
+
+    def test_two_content_scenes_and_focal_finale(self):
+        plan = inventory()
+        plan['sequences'].pop(1)
+        plan['sequences'][-1]['assets'].pop(1)
+        self.assertTrue(any('exactly two content scenes' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
+        plan = inventory()   # an extra object scatters the end card
+        plan['sequences'][2]['assets'].insert(2, item(3, 'image', 'foreground', 'semantic', prompt='camera'))
+        for i, a in enumerate(plan['sequences'][2]['assets'], 1):
+            a['asset_order'] = i
+        self.assertTrue(any('exactly one generated image foreground' in e
+                            for e in comp.validate_composite_acquisition(plan, REQUEST)))
+
+    def test_decoration_scope(self):
+        plan = inventory()
+        plan['sequences'][0]['assets'][2]['query'] = 'hyperspace warp light streaks overlay'
+        self.assertTrue(any('allowed decoration family' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
+        plan = inventory()
+        plan['film_style']['effect_family'] = 'animated geometric color blocks and light streaks'
+        self.assertTrue(any('effect_family' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
+        plan = inventory()
+        plan['sequences'][0]['assets'].append(item(4, 'video', 'effect', 'mask', query='ink matte'))
+        self.assertTrue(comp.validate_composite_acquisition(plan, REQUEST))
+
+    def test_timing_with_per_cut_overlaps(self):
+        t = comp.film_timing(['a', 'b', 'c'])
+        self.assertEqual(t['film_seconds'], 11.0)
+        self.assertEqual([(s['main_start_seconds'], s['main_end_seconds']) for s in t['scenes']],
+                         [(0.0, 4.0), (3.5, 7.5), (7.0, 11.0)])
+        t = comp.film_timing(['a', 'b', 'c'], [1.2, 0.6])   # scenes lengthen so the film stays ~11 s
+        self.assertEqual(t['scenes'][0]['duration_seconds'], 4.267)
+        self.assertEqual([(s['entrance_seconds'], s['exit_seconds']) for s in t['scenes']],
+                         [(0.5, 1.2), (1.2, 0.6), (0.6, 0.0)])
+        self.assertAlmostEqual(t['film_seconds'], 11.0, places=2)
+        with self.assertRaises(ValueError):
+            comp.film_timing(['a', 'b', 'c'], None, 13.0)
+        finale = comp.scene_durations(inventory()['sequences'][2], t['scenes'][2])
+        self.assertEqual(finale[2]['min'], comp.MIN_FINALE_SECONDS)
+        self.assertEqual(finale[1], {'min': 4.267, 'max': 4.267})
+
+    def test_arrangement_layer_order(self):
+        plan = inventory()
+        self.assertEqual(comp.validate_arrangement(arrangement(), plan), [])
+        prepared = {id(a): {'path': f"{s['sequence_id']}-{a['asset_order']}"}
+                    for s in plan['sequences'] for a in s['assets']}
+        comp.apply_arrangement(plan, arrangement(), prepared)
+        self.assertEqual([s['sequence_id'] for s in comp.scenes_of(plan)], ['seq_scene_2', 'seq_scene_1', 'seq_finale'])
+        self.assertEqual([a['composition_role'] for a in plan['sequences'][1]['assets']], ['background', 'effect', 'text'])
+        # The finale background is fixed by film_style.finale_background, never replaced by arrangement.
+        bad = arrangement(replace=[{'target': {'sequence_id': 'seq_finale', 'asset_order': 1},
+                                    'source': {'sequence_id': 'seq_scene_2', 'asset_order': 1}}])
+        self.assertTrue(any('finale background is fixed' in e for e in comp.validate_arrangement(bad, inventory())))
+
+    def test_transition_validation(self):
+        ink = 'ink bleed transition matte full frame black and white, no text, no logos'
+        ok = transitions(('mask_reveal', None, ink), ('mask_reveal', None, ink))
+        self.assertEqual(comp.validate_transitions(ok, 3), [])
+        # Every cut is a Track Matte reveal now.
+        self.assertTrue(comp.validate_transitions(transitions(('push', 'left', None), ('mask_reveal', None, ink)), 3))
+        self.assertTrue(comp.validate_transitions(transitions(('mask_reveal', None, 'logo text reveal'),
+                                                              ('mask_reveal', None, ink)), 3))
+        self.assertTrue(comp.validate_transitions(transitions(('crossfade', None, None)), 3))
+        # One matte for the whole film: different shapes per cut are rejected.
+        mixed = transitions(('mask_reveal', None, ink), ('mask_reveal', None, 'circle iris burst transition matte'))
+        self.assertTrue(any('SAME mask-set theme' in e for e in comp.validate_transitions(mixed, 3)))
+
+    def test_transition_items_and_handoffs(self):
+        plan = inventory()
+        tr = transitions(('mask_reveal', None, 'brush stroke wipe transition matte full frame black and white'),
+                         ('whip', None, None))
+        items = comp.transition_items(plan, tr)
+        self.assertEqual([(i['type'], i['asset_class'], i.get(stage.MATTE_TARGET), i['_cut']) for i in items],
+                         [('video', 'mask', 2, 1), ('generated', None, None, 2)])
+        self.assertEqual(items[1]['recipe'], 'offset_whip')
+        self.assertEqual(comp.scene_handoffs(tr, 2, 3)['entrance'], [])   # the matte is the entrance
+        self.assertEqual([s['recipe'] for s in comp.scene_handoffs(tr, 3, 3)['entrance']], ['fade_in'])
+        push = comp.scene_handoffs(transitions(('push', 'left', None), ('crossfade', None, None)), 1, 3)
+        self.assertEqual([s['recipe'] for s in push['exit']], ['slide_out_left'])
+
+    def test_main_plan_with_mask_and_whip(self):
+        plan = inventory()
+        comp.apply_arrangement(plan, arrangement(content_order=['seq_scene_1', 'seq_scene_2'], replace=[], add=[]),
+                               {id(a): {} for s in plan['sequences'] for a in s['assets']})
+        tr = transitions(('mask_reveal', None, 'ink bleed transition matte full frame black and white'),
+                         ('whip', None, None))
+        items = comp.transition_items(plan, tr)
+        items[0]['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': False}}}
+        prepared = {id(items[0]): {'duration_seconds': 1.0, 'reveal_end_rel': .5}}
+        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 0.5])
+        summaries = {s['sequence_id']: s['summary'] for s in arrangement()['scene_summaries']}
+        main = comp.main_of(plan)
+        main['assets'] = [a for a in main['assets'] if a['type'] == 'sequence'] + \
+                         [a for a in main['assets'] if a['type'] == 'audio']
+        comp.main_plan(plan, tr, timing, summaries, items, prepared)
+        types = [(a['type'], a.get('asset_class')) for a in main['assets']]
+        self.assertEqual(types, [('sequence', None)] * 3 + [('video', 'mask'), ('generated', None), ('audio', 'semantic')])
+        mask = main['assets'][3]
+        self.assertEqual(mask[stage.MATTE_TARGET], 2)
+        start = timing['scenes'][1]['main_start_seconds']
+        self.assertEqual(mask['_fixed_timing'], {'start_seconds': start, 'end_seconds': round(start + 1.0, 3),
+                                                 'source_in_seconds': 0.0, 'source_out_seconds': 1.0})
+        self.assertIn('luma matte', main['assets'][1]['clip_relations'])
+        # Scene 2 follows a plain opening: no earlier matte to clear.
+        self.assertTrue(main['assets'][1]['clip_relations'].startswith('Layered above the '))
+        self.assertNotIn('mask clip that revealed it', main['assets'][1]['clip_relations'])
+        main_steps = [s['source']['type'] + ':' + str(s['source'].get('asset_class')) for s in comp.adapt(plan)
+                      if s['sequence_id'] == 'seq_main']
+        # The adapter inserts the mask straight after its consumer (scene 2), as training does.
+        self.assertEqual(main_steps, ['sequence:None', 'sequence:None', 'video:mask', 'sequence:None',
+                                      'generated:None', 'audio:semantic'])
+
+    def test_scene_after_a_matte_reveal_goes_above_that_matte(self):
+        plan = inventory()
+        comp.apply_arrangement(plan, arrangement(content_order=['seq_scene_1', 'seq_scene_2'], replace=[], add=[]),
+                               {id(a): {} for s in plan['sequences'] for a in s['assets']})
+        ink = 'ink bleed transition matte full frame black and white'
+        tr = transitions(('mask_reveal', None, ink), ('mask_reveal', None, ink))
+        items = comp.transition_items(plan, tr)
+        prepared = {}
+        for it in items:
+            it['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': True}}}
+            prepared[id(it)] = {'duration_seconds': 1.0, 'reveal_end_rel': .5}
+        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 1.0])
+        summaries = {s['sequence_id']: s['summary'] for s in arrangement()['scene_summaries']}
+        main = comp.main_of(plan)
+        main['assets'] = [a for a in main['assets'] if a['type'] in ('sequence', 'audio')]
+        comp.main_plan(plan, tr, timing, summaries, items, prepared)
+        finale = main['assets'][2]['clip_relations']
+        self.assertTrue(finale.startswith('Layered above both the coast scene and the shaped transition mask clip '
+                                          'that revealed it'), finale)
+        self.assertIn('Sits below the shaped transition mask clip that acts as its luma matte', finale)
+
+    def test_finale_validator_and_title_size(self):
+        plan = inventory()
+        scene = plan['sequences'][2]
+        zones = comp.finale_zones(plan['film_style'])
+        brand = comp.font_sentence(STYLE['brand_style'], STYLE['brand_color'])
+        rows = [{'asset_order': 1, 'function': 'Background.', 'temporal_placement': 'Spans.',
+                 'spatial_layout': 'Fills the canvas.', 'clip_relations': 'None', 'effect_behavior': 'None'},
+                {'asset_order': 2, 'function': 'Logo.', 'temporal_placement': 'After.',
+                 'spatial_layout': zones['logo'] + '.', 'clip_relations': 'Above.', 'effect_behavior': 'Fades in.'},
+                {'asset_order': 3, 'function': 'Brand. ' + brand, 'temporal_placement': 'After.',
+                 'spatial_layout': zones['brand'] + '.', 'clip_relations': 'Above.', 'effect_behavior': 'Fades in.'}]
+        check = comp.scene_validator(scene, {'entrance': [], 'exit': []}, plan['film_style'], 1)
+        from prproducer.creative_scene_locality import finale_timing_contract
+        for entry in finale_timing_contract(scene['assets'])['elements']:
+            row = next(r for r in rows if r['asset_order'] == entry['asset_order'])
+            row.update({k: entry[k] for k in ('temporal_placement', 'effect_behavior')})
+        self.assertEqual(check(rows), [])
+        rows[2]['spatial_layout'] = 'Centered horizontally, slightly below the vertical center, with a moderate horizontal and short vertical extent.'
+        self.assertTrue(any('finale brand' in e for e in check(rows)))
+        content = plan['sequences'][0]
+        title = comp.font_sentence(STYLE['title_style'], STYLE['title_color'])
+        crow = [{'asset_order': 1, 'function': 'Plate.', 'temporal_placement': 'Spans.', 'spatial_layout': 'Fills.',
+                 'clip_relations': 'None', 'effect_behavior': 'None'},
+                {'asset_order': 2, 'function': 'Title. ' + title, 'temporal_placement': 'Middle.',
+                 'spatial_layout': 'In the lower-left region of the canvas, with a moderate horizontal and short vertical extent.',
+                 'clip_relations': 'Above.', 'effect_behavior': 'None'},
+                {'asset_order': 3, 'function': 'Leak.', 'temporal_placement': 'Middle.', 'spatial_layout': 'Fills.',
+                 'clip_relations': 'Layered above the plate and below the title text.',
+                 'effect_behavior': 'Reduced, partially transparent opacity; it fades in and fades out.'}]
+        ccheck = comp.scene_validator(content, {'entrance': [], 'exit': []}, STYLE, 1)
+        self.assertTrue(any('headline' in e for e in ccheck(crow)))
+        crow[1]['spatial_layout'] = 'In the lower-left region of the canvas, with a broad horizontal and short vertical extent.'
+        self.assertEqual(ccheck(crow), [])
+
+    def test_decoration_rows_validated(self):
+        plan = inventory()
+        scene = plan['sequences'][0]
+        h = comp.scene_handoffs(transitions(('crossfade', None, None), ('crossfade', None, None)), 1, 3)
+        title = comp.font_sentence(STYLE['title_style'], STYLE['title_color'])
+        rows = [{'asset_order': 1, 'function': 'Plate.', 'temporal_placement': 'Spans the scene.',
+                 'spatial_layout': 'Fills the canvas.', 'clip_relations': 'None',
+                 'effect_behavior': h['entrance'][0]['sentence']},
+                {'asset_order': 2, 'function': 'Title. ' + title, 'temporal_placement': 'Middle.',
+                 'spatial_layout': 'In the lower-left region of the canvas, with a broad horizontal and short vertical extent.',
+                 'clip_relations': 'Above.', 'effect_behavior': 'None'},
+                {'asset_order': 3, 'function': 'Light leak.', 'temporal_placement': 'Middle.',
+                 'spatial_layout': 'Fills the canvas.',
+                 'clip_relations': 'Layered above the plate and below the title text.',
+                 'effect_behavior': 'Screen blend at a reduced, partially transparent opacity; it fades in over '
+                                    'the first portion and fades out during the final portion.'}]
+        check = comp.scene_validator(scene, h, STYLE, 1)
+        self.assertEqual(check(rows), [])
+        rows[2]['clip_relations'] = 'Layered above everything.'
+        rows[2]['effect_behavior'] = 'Screen blend at full opacity throughout.'
+        self.assertEqual(sum('decoration' in e for e in check(rows)), 3)
+
+    def test_recipe_sentences_pass_their_checks(self):
+        import re
+        for kind in ('entrance', 'exit'):
+            for name, spec in comp.RECIPES[kind].items():
+                if spec:
+                    self.assertTrue(re.search(spec['check'], spec['sentence'], re.I), name)
+
+    def test_orchestrator_fixed_timing(self):
+        calls = [{'tool': 'create_clip_from_project_item', 'args': {
+                    'startTimeSeconds': 2.17, 'endTimeSeconds': 4.0, 'sourceInSeconds': 0, 'sourceOutSeconds': 4.0,
+                    'originalSourceInSeconds': 3600, 'originalSourceOutSeconds': 3604}},
+                 {'tool': 'set_clip_opacity', 'args': {'opacity': 100}}]
+        fixed = {'start_seconds': 3.5, 'end_seconds': 7.5, 'source_in_seconds': 0.0, 'source_out_seconds': 4.0}
+        result, changes = orch.apply_fixed_timing(calls, fixed)
+        self.assertEqual((result[0]['args']['startTimeSeconds'], result[0]['args']['endTimeSeconds']), (3.5, 7.5))
+        self.assertEqual(calls[0]['args']['startTimeSeconds'], 2.17)
+        self.assertEqual(len(changes), 1)
+
+    def test_prepare_only_stops_before_arrangement_and_preserves_editor_files(self):
+        import json
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for name, value in [('acquisition_plan.json', inventory()),
+                                ('selected_acquisition_plan.json', inventory()),
+                                ('planner_request.json', REQUEST)]:
+                (out / name).write_text(json.dumps(value))
+            (out / 'prepared_assets.json').write_text('existing editor bindings')
+            material = out / 'source.mp4'
+            material.write_bytes(b'media')
+            def prepare(steps, *args, **kwargs):
+                return {i: {'path': str(material), 'caption': 'Source evidence.'}
+                        for i, s in enumerate(steps) if s['source']['type'] not in ('sequence', 'text')}, {}
+            with patch.object(orch, 'prepare_assets', side_effect=prepare), \
+                    patch('prproducer.creative_temporal_sources.probe_duration', return_value=10), \
+                    patch.object(stage, 'structured_call', side_effect=AssertionError('Later planning must not run')):
+                comp.collect('original query', 'comp_02', out, None, prepare_only=True)
+            self.assertTrue((out / 'assets_ready.json').exists())
+            self.assertTrue((out / 'acquisition_prepared_assets.json').exists())
+            self.assertEqual((out / 'prepared_assets.json').read_text(), 'existing editor bindings')
+            self.assertFalse((out / 'ready.json').exists())
+
+    def test_plate_candidate_batches_are_not_cut_off_by_the_old_case_wide_six_attempt_limit(self):
+        import json
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for name, value in [('acquisition_plan.json', inventory()),
+                                ('retrieved_acquisition_plan.json', inventory()),
+                                ('planner_request.json', REQUEST)]:
+                (out / name).write_text(json.dumps(value))
+            failure = ValueError('No acceptable video for asset 1; video generation disabled: wrong subject')
+            with patch('prproducer.creative_visual_selection.select_visual_assets',
+                       side_effect=[failure] * 7 + [[]]) as review, \
+                    patch.object(comp, 'requery_plate') as requery, \
+                    patch.object(orch, 'prepare_assets', return_value=({}, {})):
+                comp.collect('original query', 'comp_02', out, 'unused', prepare_only=True)
+            self.assertEqual(review.call_count, 8)
+            self.assertEqual(requery.call_count, 7)
+
+    def test_plate_rewrite_limit_remains_two_per_scene(self):
+        import tempfile
+        from pathlib import Path
+        plan = inventory()
+        plate = plan['sequences'][0]['assets'][0]
+        plate['_fulfillment'] = {'mode': 'retrieve'}
+        plate['_requeries'] = [{'rewrite': True}, {'rewrite': True}]
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, 'after 2 rewrites'):
+                comp.requery_plate(plan, plate['asset_order'], 'wrong subject', REQUEST, Path(tmp), 'unused', 3)
+
+    def test_resumed_plate_archives_without_overwriting_existing_batch_directories(self):
+        import tempfile
+        from pathlib import Path
+        plan = inventory()
+        plate = plan['sequences'][0]['assets'][0]
+        plate['_fulfillment'] = {'mode': 'retrieve'}
+        plate['_requeries'] = [{'rewrite': True}]
+        candidate = {'source_path': 'next.mp4'}
+        plate['_requery_pool'] = [('local', candidate)]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            key = 'seq_scene_1_1'
+            for group in ('stock', 'reviews'):
+                parent = out / 'assets' / group
+                for name, content in [(key, 'current evidence'), (key + '.batch1', 'old evidence')]:
+                    directory = parent / name
+                    directory.mkdir(parents=True)
+                    (directory / 'evidence.txt').write_text(content)
+            comp.requery_plate(plan, 1, 'wrong subject', REQUEST, out, 'unused', 1)
+            for group in ('stock', 'reviews'):
+                parent = out / 'assets' / group
+                self.assertEqual((parent / (key + '.batch1') / 'evidence.txt').read_text(), 'old evidence')
+                archives = [p for p in parent.glob(key + '.batch1*') if p.name != key + '.batch1']
+                self.assertEqual(len(archives), 1)
+                self.assertEqual((archives[0] / 'evidence.txt').read_text(), 'current evidence')
+            self.assertEqual(plate['_fulfillment']['local'], [candidate])
+
+
+if __name__ == '__main__':
+    unittest.main()

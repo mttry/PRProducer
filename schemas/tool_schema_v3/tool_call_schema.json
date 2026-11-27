@@ -1,0 +1,5558 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "normalized_point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Normalized [x, y] point.",
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "color_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Hex RGB color in #RRGGBB format."
+    },
+    "keyframe": {
+      "type": "object",
+      "properties": {
+        "timeSeconds": {
+          "type": "number"
+        },
+        "value": {},
+        "interpolation": {
+          "type": "string"
+        },
+        "spatialInterpolation": {
+          "type": "string"
+        },
+        "inVelocity": {
+          "type": "number"
+        },
+        "inInfluence": {
+          "type": "number"
+        },
+        "outVelocity": {
+          "type": "number"
+        },
+        "outInfluence": {
+          "type": "number"
+        },
+        "bakedCurve": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "timeSeconds",
+        "value"
+      ]
+    },
+    "keyframe_array": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/keyframe"
+      },
+      "description": "Array of keyframe objects."
+    },
+    "keyframes_by_property": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/keyframe_array"
+      },
+      "description": "Map from logical property name to keyframe array."
+    },
+    "text_document": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "fontName": {
+          "type": "string"
+        },
+        "fontSize": {
+          "type": "number"
+        },
+        "fillColor": {
+          "$ref": "#/$defs/color_hex"
+        },
+        "tracking": {
+          "type": "number"
+        },
+        "alignment": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "textMode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "description": "The seven-field compact training text document; retain supplied font identity."
+    },
+    "shape_spec": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": [
+            "object",
+            "string",
+            "array"
+          ]
+        },
+        "appearance": {
+          "type": "object"
+        },
+        "position": {
+          "$ref": "#/$defs/normalized_point"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "horizontalScale": {
+          "type": "number"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "opacity": {
+          "type": "number"
+        },
+        "anchorPoint": {
+          "$ref": "#/$defs/normalized_point"
+        }
+      }
+    },
+    "graphic_mask_sides": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "type": "boolean"
+        },
+        "bottom": {
+          "type": "boolean"
+        },
+        "left": {
+          "type": "boolean"
+        },
+        "right": {
+          "type": "boolean"
+        }
+      }
+    },
+    "keyframe_columns": {
+      "type": "object",
+      "required": [
+        "timeSeconds",
+        "values"
+      ],
+      "properties": {
+        "timeSeconds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          },
+          "description": "Absolute seconds on the active sequence timeline, not source or clip-local time."
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {}
+        },
+        "interpolation": {},
+        "spatialInterpolation": {},
+        "inVelocity": {},
+        "outVelocity": {},
+        "inInfluence": {},
+        "outInfluence": {}
+      },
+      "additionalProperties": false,
+      "description": "Equal-length timeSeconds/values columns. Other columns may be constant scalars or per-frame arrays; timestamps are in seconds."
+    },
+    "scalar_curve": {
+      "type": "object",
+      "required": [
+        "timeSeconds",
+        "values"
+      ],
+      "properties": {
+        "timeSeconds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "interpolation": {},
+        "spatialInterpolation": {},
+        "inVelocity": {},
+        "outVelocity": {},
+        "inInfluence": {},
+        "outInfluence": {}
+      },
+      "additionalProperties": false,
+      "description": "Equal-length timeSeconds/values columns. Other columns may be constant scalars or per-frame arrays; timestamps are in seconds."
+    },
+    "vector_curve": {
+      "type": "object",
+      "required": [
+        "timeSeconds",
+        "values"
+      ],
+      "properties": {
+        "timeSeconds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number"
+          }
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "interpolation": {},
+        "spatialInterpolation": {},
+        "inVelocity": {},
+        "outVelocity": {},
+        "inInfluence": {},
+        "outInfluence": {}
+      },
+      "additionalProperties": false,
+      "description": "Equal-length timeSeconds/values columns. Other columns may be constant scalars or per-frame arrays; timestamps are in seconds."
+    },
+    "bbox_size": {
+      "description": "Unrotated [width,height] divided by sequence canvas dimensions, with scale already folded in. Not percent scale, not xyxy. Media size includes its complete raster, including transparent padding; text size uses measured ink bounds or the paragraph frame. May exceed 1 or be zero during animation.",
+      "anyOf": [
+        {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/scalar_curve"
+                }
+              ]
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "$ref": "#/$defs/scalar_curve"
+                }
+              ]
+            }
+          ],
+          "items": false
+        },
+        {
+          "$ref": "#/$defs/vector_curve"
+        }
+      ]
+    },
+    "layout_stage": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "$ref": "#/$defs/vector_curve"
+            }
+          ],
+          "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+        },
+        "anchorPoint": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            },
+            {
+              "$ref": "#/$defs/vector_curve"
+            }
+          ],
+          "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+        },
+        "size": {
+          "$ref": "#/$defs/bbox_size"
+        },
+        "referenceSize": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "Unscaled reference width/height divided by canvas dimensions."
+        },
+        "positionSpace": {
+          "enum": [
+            "canvas",
+            "source"
+          ]
+        },
+        "rotation": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "skew": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "skewAxis": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "shutterAngle": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "antiFlicker": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "opacity": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "cropLeft": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "cropTop": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "cropRight": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "cropBottom": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        },
+        "sampling": {
+          "anyOf": [
+            {
+              "type": [
+                "string",
+                "number"
+              ]
+            },
+            {
+              "$ref": "#/$defs/keyframe_columns"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "ToolCalls"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ToolCalls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "This is the primary placement tool for media clips, generated items such as adjustment layers, and nested sequence clips. The application supplies the active sequence and source project item and allocates the inserted clip ID; omit clipAlias, sequenceAlias and projectItemAlias. Subsequent effect calls without clipAlias address this inserted clip.",
+            "properties": {
+              "tool": {
+                "const": "create_clip_from_project_item"
+              },
+              "args": {
+                "type": "object",
+                "required": [
+                  "trackType",
+                  "trackIndex",
+                  "startTimeSeconds",
+                  "sourceInSeconds",
+                  "sourceOutSeconds",
+                  "name"
+                ],
+                "properties": {
+                  "trackType": {
+                    "enum": [
+                      "video",
+                      "audio"
+                    ],
+                    "description": "Target track media type: video or audio. Video and audio tracks are indexed separately."
+                  },
+                  "trackIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Zero-based target track index"
+                  },
+                  "startTimeSeconds": {
+                    "type": "number",
+                    "description": "Absolute insertion start on the destination sequence timeline, in seconds; not a source-media offset."
+                  },
+                  "sourceInSeconds": {
+                    "type": "number",
+                    "description": "Start of the selected source interval, in seconds, in source-media coordinates; not the timeline start."
+                  },
+                  "sourceOutSeconds": {
+                    "type": "number",
+                    "description": "End of the selected source interval, in seconds. At normal speed, timeline duration equals sourceOutSeconds minus sourceInSeconds. Still images also occupy a timeline duration."
+                  },
+                  "originalSourceInSeconds": {
+                    "type": "number",
+                    "description": "Original source in-point retained by the exported data; distinct from the source in-point used for this insertion."
+                  },
+                  "originalSourceOutSeconds": {
+                    "type": "number",
+                    "description": "Original source out-point retained by the exported data; distinct from the source out-point used for this insertion."
+                  },
+                  "disabled": {
+                    "type": "boolean",
+                    "description": "Disable the resulting clip track item, not an individual effect."
+                  },
+                  "playBackwards": {
+                    "type": "boolean",
+                    "description": "Whether the track item plays in reverse. Source in/out stay in forward order for a reversed clip, so this flag is the only signal. Omit when playing forward."
+                  },
+                  "suppressLinkedAudio": {
+                    "type": "boolean",
+                    "description": "Suppress automatic insertion of the source item's linked audio."
+                  },
+                  "suppressLinkedVideo": {
+                    "type": "boolean",
+                    "description": "Suppress automatic insertion of the source item's linked video."
+                  },
+                  "audioTrackIndex": {
+                    "type": "integer",
+                    "minimum": -1,
+                    "description": "Zero-based audio destination track; -1 denotes no audio destination."
+                  },
+                  "videoTrackIndex": {
+                    "type": "integer",
+                    "minimum": -1,
+                    "description": "Zero-based video destination track; -1 denotes no video destination."
+                  },
+                  "linkedAudioTrackIndex": {
+                    "type": "integer",
+                    "minimum": -1,
+                    "description": "Zero-based destination track for linked audio; -1 denotes no linked audio destination."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Required display name of the inserted clip, consistent with the training target format."
+                  },
+                  "sourceType": {
+                    "type": "string",
+                    "description": "project_item or sequence"
+                  },
+                  "linkedAudioClipAlias": {
+                    "type": "string",
+                    "description": "Optional alias for the companion linked audio clip; not the primary inserted clip ID."
+                  },
+                  "linkedInsertMode": {
+                    "type": "string",
+                    "description": "Linked insertion mode carried by the exported data. Do not invent a mode when it is not supplied."
+                  },
+                  "endTimeSeconds": {
+                    "type": "number",
+                    "description": "Destination sequence timeline end in seconds, distinct from sourceOutSeconds."
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Current bbox Motion geometry.",
+            "properties": {
+              "tool": {
+                "const": "set_clip_motion"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/vector_curve"
+                      }
+                    ],
+                    "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+                  },
+                  "rotation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "anchorPoint": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/vector_curve"
+                      }
+                    ],
+                    "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+                  },
+                  "antiFlicker": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropLeft": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropTop": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropRight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropBottom": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "size": {
+                    "$ref": "#/$defs/bbox_size"
+                  },
+                  "referenceSize": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "description": "Unscaled reference width/height divided by canvas dimensions."
+                  },
+                  "positionSpace": {
+                    "enum": [
+                      "canvas",
+                      "source"
+                    ]
+                  },
+                  "skew": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "skewAxis": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "shutterAngle": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "opacity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "sampling": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "layouts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/layout_stage"
+                    },
+                    "description": "Ordered inner-to-outer layout stages, not nested sequences. For text the first stage is text geometry; the final canvas stage is clip Motion. Use flat geometry when no stages are needed."
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Covers the built-in Opacity component including animated opacity.",
+            "properties": {
+              "tool": {
+                "const": "set_clip_opacity"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "opacity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional opacity value"
+                  },
+                  "blendMode": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional semantic blend mode: normal, dissolve, darken, multiply, color_burn, linear_burn, darker_color, lighten, screen, color_dodge, linear_dodge_add, lighter_color, overlay, soft_light, hard_light, vivid_light, linear_light, pin_light, hard_mix, difference, exclusion, subtract, divide, hue, saturation, color, or luminosity"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Typed replacement for the legacy track-matte component.",
+            "properties": {
+              "tool": {
+                "const": "apply_track_matte_component"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "matteClipAlias": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional clip alias of the matte source after mapper-side resolution"
+                  },
+                  "matteReference": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number",
+                          "object",
+                          "null"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "compositeUsing": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Semantic composite mode: matte_alpha or matte_luma"
+                  },
+                  "reverse": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Whether the matte is inverted"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "matteVideoTrackIndex": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "Zero-based video track index, null means no matte source."
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_tint_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_tint_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "mapBlackTo": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Mapped black color in #RRGGBB"
+                  },
+                  "mapWhiteTo": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Mapped white color in #RRGGBB"
+                  },
+                  "amountToTint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Tint amount value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_mirror_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_mirror_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "reflectionCenter": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] reflection center"
+                  },
+                  "reflectionAngle": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Reflection angle value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_crop_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_crop_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "left": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional left crop value"
+                  },
+                  "top": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional top crop value"
+                  },
+                  "right": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional right crop value"
+                  },
+                  "bottom": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional bottom crop value"
+                  },
+                  "edgeFeather": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional edge-feather value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_drop_shadow_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_drop_shadow_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "shadowColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow color in #RRGGBB"
+                  },
+                  "opacity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow opacity"
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow direction"
+                  },
+                  "distance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow distance"
+                  },
+                  "softness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow softness"
+                  },
+                  "shadowOnly": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Whether to render only the shadow"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_set_matte_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_set_matte_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "matteClipAlias": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional clip alias of the matte source after mapper-side resolution"
+                  },
+                  "matteReference": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number",
+                          "object",
+                          "null"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional original matte selector value when alias resolution is not yet available"
+                  },
+                  "useForMatte": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Matte source channel / usage mode"
+                  },
+                  "ifLayerSizesDiffer": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Behavior when source and destination layer sizes differ"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_ramp_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_ramp_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "startPoint": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] ramp start point"
+                  },
+                  "endPoint": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] ramp end point"
+                  },
+                  "startColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Start color in #RRGGBB"
+                  },
+                  "endColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "End color in #RRGGBB"
+                  },
+                  "rampShape": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Semantic ramp shape: linear_ramp or radial_ramp"
+                  },
+                  "rampScatter": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Ramp scatter / diffusion value"
+                  },
+                  "blendWithOriginal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blend with original value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_fast_blur_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_fast_blur_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "blurriness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blur amount"
+                  },
+                  "blurDimensions": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blur dimensions / axis mode"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_offset_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_offset_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "shiftCenterTo": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] offset-center target"
+                  },
+                  "blendWithOriginal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blend with original value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_gaussian_blur_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_gaussian_blur_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "blurriness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blur amount"
+                  },
+                  "blurDimensions": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blur dimension / size mode"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_corner_pin_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_corner_pin_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "upperLeft": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] point"
+                  },
+                  "upperRight": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] point"
+                  },
+                  "lowerLeft": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] point"
+                  },
+                  "lowerRight": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized [x, y] point"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_wave_warp_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_wave_warp_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "waveType": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Waveform type"
+                  },
+                  "waveHeight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wave height"
+                  },
+                  "waveWidth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wave width"
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wave direction"
+                  },
+                  "waveSpeed": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wave speed"
+                  },
+                  "pinning": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Pinning mode"
+                  },
+                  "phase": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wave phase"
+                  },
+                  "antiAlias": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Anti-aliasing mode/value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_basic_3d_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_basic_3d_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "swivel": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Basic 3D swivel / rotation value"
+                  },
+                  "tilt": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Basic 3D tilt value"
+                  },
+                  "distanceToImage": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Distance-to-image value"
+                  },
+                  "specularHighlight": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Whether specular highlight is enabled"
+                  },
+                  "preview": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Whether preview is enabled"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_linear_wipe_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_linear_wipe_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "transitionCompletion": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Transition completion value"
+                  },
+                  "wipeAngle": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Wipe angle"
+                  },
+                  "feather": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Feather value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_color_balance_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_color_balance_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "red": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Red balance value"
+                  },
+                  "green": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Green balance value"
+                  },
+                  "blue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blue balance value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_brightness_contrast_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_brightness_contrast_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "brightness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Brightness value"
+                  },
+                  "contrast": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Contrast value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_hls_color_balance_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_hls_color_balance_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "hue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Hue value"
+                  },
+                  "lightness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Lightness value"
+                  },
+                  "saturation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Saturation value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_procamp_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_procamp_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "brightness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Brightness value"
+                  },
+                  "contrast": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Contrast value"
+                  },
+                  "hue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Hue value"
+                  },
+                  "saturation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Saturation value"
+                  },
+                  "splitPercent": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Split-percent value when present"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "V1 intentionally keeps Ultra Key static-only because the current inventory shows no meaningful animation pressure.",
+            "properties": {
+              "tool": {
+                "const": "apply_ultra_key_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "keyColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Primary sampled key color in #RRGGBB"
+                  },
+                  "transparency": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Transparency value"
+                  },
+                  "highlight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Highlight value"
+                  },
+                  "shadow": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Shadow value"
+                  },
+                  "tolerance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Tolerance value"
+                  },
+                  "pedestal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Pedestal / base value"
+                  },
+                  "choke": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Choke / suppression value"
+                  },
+                  "soften": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Soften / softness value"
+                  },
+                  "contrast": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Contrast value"
+                  },
+                  "midpoint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Midpoint value"
+                  },
+                  "keySaturation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Key saturation value"
+                  },
+                  "spill": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Spill suppression value"
+                  },
+                  "desaturate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Desaturation value"
+                  },
+                  "luma": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Luma / brightness value"
+                  },
+                  "keyHue": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Hue value"
+                  },
+                  "output": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Output mode value"
+                  },
+                  "setting": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Preset / setting mode value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "apply_invert_effect",
+            "properties": {
+              "tool": {
+                "const": "apply_invert_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "channel": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Channel selector value"
+                  },
+                  "blendWithOriginal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Blend with original value"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Insert a video-track text clip with explicit timeline and zero-based source bounds.",
+            "properties": {
+              "tool": {
+                "const": "insert_text_clip"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "trackIndex": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Zero-based video track index"
+                  },
+                  "startTimeSeconds": {
+                    "type": "number"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Graphic clip display name"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "sourceProjectItemAlias": {
+                    "type": "string"
+                  },
+                  "endTimeSeconds": {
+                    "type": "number"
+                  },
+                  "sourceInSeconds": {
+                    "type": "number",
+                    "const": 0
+                  },
+                  "sourceOutSeconds": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "trackIndex",
+                  "startTimeSeconds",
+                  "endTimeSeconds",
+                  "sourceInSeconds",
+                  "sourceOutSeconds",
+                  "name"
+                ],
+                "description": "end-start must equal sourceOut-sourceIn within 0.001 seconds; sourceIn must be zero. Fixed video track."
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Add a text layer using a compact seven-field textDocument and bbox geometry.",
+            "properties": {
+              "tool": {
+                "const": "add_graphic_text_layer"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target graphic clip alias"
+                  },
+                  "textDocument": {
+                    "$ref": "#/$defs/text_document",
+                    "description": "Normalized text document payload following conventions.textDocument"
+                  },
+                  "position": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/vector_curve"
+                      }
+                    ],
+                    "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+                  },
+                  "rotation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "opacity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "anchorPoint": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number"
+                        }
+                      },
+                      {
+                        "$ref": "#/$defs/vector_curve"
+                      }
+                    ],
+                    "description": "Normalized [x,y]; x right, y down. Coordinates may be outside the canvas."
+                  },
+                  "parentWidth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional parent-width value from the source component"
+                  },
+                  "parentHeight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional parent-height value from the source component"
+                  },
+                  "parentRotation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional parent-rotation value from the source component"
+                  },
+                  "maskSides": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/graphic_mask_sides"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional booleans for top, bottom, left, and right side flags when they are semantically relevant"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "size": {
+                    "$ref": "#/$defs/bbox_size"
+                  },
+                  "referenceSize": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "description": "Unscaled reference width/height divided by canvas dimensions."
+                  },
+                  "positionSpace": {
+                    "enum": [
+                      "canvas",
+                      "source"
+                    ]
+                  },
+                  "skew": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "skewAxis": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "shutterAngle": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "antiFlicker": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropLeft": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropTop": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropRight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cropBottom": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "sampling": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "layouts": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "#/$defs/layout_stage"
+                    },
+                    "description": "Ordered inner-to-outer layout stages, not nested sequences. For text the first stage is text geometry; the final canvas stage is clip Motion. Use flat geometry when no stages are needed."
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "textDocument"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "add_video_transition",
+            "properties": {
+              "tool": {
+                "const": "add_video_transition"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "transitionAlias": {
+                    "type": "string",
+                    "description": "Stable alias to register for the transition instance"
+                  },
+                  "sequenceAlias": {
+                    "type": "string",
+                    "description": "Optional parent sequence; omitted in current training when the active sequence is supplied."
+                  },
+                  "trackIndex": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Zero-based video track index"
+                  },
+                  "nearTimeSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Timeline boundary locator"
+                  },
+                  "matchName": {
+                    "type": "string",
+                    "description": "Transition matchName"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Transition display name"
+                  },
+                  "durationSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional initial duration"
+                  },
+                  "alignment": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional initial alignment mode"
+                  },
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Omit for current inserted clip. Explicit alias only for another existing clip."
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "transitionAlias",
+                  "trackIndex",
+                  "nearTimeSeconds",
+                  "matchName"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "add_audio_transition",
+            "properties": {
+              "tool": {
+                "const": "add_audio_transition"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "transitionAlias": {
+                    "type": "string",
+                    "description": "Stable alias to register for the transition instance"
+                  },
+                  "sequenceAlias": {
+                    "type": "string",
+                    "description": "Optional parent sequence; omitted in current training when the active sequence is supplied."
+                  },
+                  "trackIndex": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Zero-based audio track index"
+                  },
+                  "nearTimeSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Timeline boundary locator"
+                  },
+                  "matchName": {
+                    "type": "string",
+                    "description": "Transition matchName"
+                  },
+                  "name": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Transition display name"
+                  },
+                  "durationSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional initial duration"
+                  },
+                  "alignment": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional initial alignment mode"
+                  },
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Omit for current inserted clip. Explicit alias only for another existing clip."
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "transitionAlias",
+                  "trackIndex",
+                  "nearTimeSeconds",
+                  "matchName"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "set_transition_duration",
+            "properties": {
+              "tool": {
+                "const": "set_transition_duration"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "transitionAlias": {
+                    "type": "string",
+                    "description": "Target transition alias"
+                  },
+                  "durationSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Desired transition duration"
+                  },
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Omit for current inserted clip. Explicit alias only for another existing clip."
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "transitionAlias",
+                  "durationSeconds"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "set_transition_alignment",
+            "properties": {
+              "tool": {
+                "const": "set_transition_alignment"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "transitionAlias": {
+                    "type": "string",
+                    "description": "Target transition alias"
+                  },
+                  "alignment": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "string",
+                          "number"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Desired transition alignment / placement mode"
+                  },
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Omit for current inserted clip. Explicit alias only for another existing clip."
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "transitionAlias",
+                  "alignment"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Generic transition-parameter hydrator. Most current inventory pressure is still on effect components rather than rich transition parameters.",
+            "properties": {
+              "tool": {
+                "const": "set_transition_param"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "transitionAlias": {
+                    "type": "string",
+                    "description": "Target transition alias"
+                  },
+                  "paramName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Normalized transition parameter name"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {},
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Static transition parameter value"
+                  },
+                  "keyframes": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/keyframe_array"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional keyframe array when the transition parameter is animated"
+                  },
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Omit for current inserted clip. Explicit alias only for another existing clip."
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "transitionAlias",
+                  "paramName",
+                  "value"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_turbulent_displace_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "displacement": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "offsetTurbulence": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "complexity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "evolution": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cycleRevolutions": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "randomSeed": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "pinning": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "antialiasingQuality": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_lens_distortion_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "curvature": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "verticalDecentering": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "horizontalDecentering": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "verticalPrismFx": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "horizontalPrismFx": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "fillColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_mosaic_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "horizontalBlocks": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "verticalBlocks": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_motion_blur_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blurLength": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_block_dissolve_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "transitionCompletion": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blockWidth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blockHeight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "feather": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_color_replace_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "similarity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "targetColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "replaceColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_lumetri_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "temperature": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "tint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "exposure": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "contrast": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "highlights": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "shadows": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "whites": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blacks": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "saturation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "vibrance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "sharpen": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "fadedFilm": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "colorSpace": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "hdrWhites": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "hdrHighlights": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "hdrRange": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "noiseReduction": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blur": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "midpoint": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "roundness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "feather": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_roughen_edges_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "edgeType": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "border": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "edgeSharpness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "fractalInfluence": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "scale": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "stretchWidthOrHeight": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "offsetTurbulence": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "complexity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "evolution": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cycleRevolutions": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "randomSeed": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "edgeColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_luma_curve_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "output": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "layout": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "splitViewPercent": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point1XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point1YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point2XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point2YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point3XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point3YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point4XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point4YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point5XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point5YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point6XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point6YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point7XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point7YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point8XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point8YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point9XLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point9YLumaCurve": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve23": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve24": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve25": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve26": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve27": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve28": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve29": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve30": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve31": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve32": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve33": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve34": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10XLumaCurve35": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point10YLumaCurve36": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startThreshold46": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startSoftness47": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endThreshold48": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endSoftness49": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startThreshold54": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startSoftness55": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endThreshold56": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endSoftness57": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startThreshold62": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "startSoftness63": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endThreshold64": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "endSoftness65": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "soften": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "edgeThinning": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "invert": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_noise_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "noiseAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "noiseType": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "clipping": {
+                    "anyOf": [
+                      {
+                        "type": [
+                          "number",
+                          "boolean"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_venetian_blinds_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "transitionCompletion": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "direction": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "width": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "feather": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_posterize_time_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "frameRate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_luma_key_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "threshold": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "cutoff": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_bevel_alpha_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "edgeThickness": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "lightAngle": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "lightIntensity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "lightColor": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+            "properties": {
+              "tool": {
+                "const": "apply_four_color_gradient_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "point1": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "color1": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point2": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "color2": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point3": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "color3": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "point4": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/normalized_point"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "color4": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/color_hex"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blend": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "dither": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "opacity": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "blendMode": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "description": "Fallback path for long-tail components whose schemas are not yet promoted to typed tools.",
+            "properties": {
+              "tool": {
+                "const": "ensure_clip_effect"
+              },
+              "args": {
+                "type": "object",
+                "properties": {
+                  "clipAlias": {
+                    "type": "string",
+                    "description": "Target clip alias"
+                  },
+                  "matchName": {
+                    "type": "string",
+                    "description": "Effect/component matchName"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "Optional effect/component display name"
+                  },
+                  "mediaType": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "video",
+                          "audio"
+                        ]
+                      },
+                      {
+                        "$ref": "#/$defs/keyframe_columns"
+                      }
+                    ],
+                    "description": "Optional clip media type hint such as video or audio"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": true,
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "componentAlias"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "keyframesByProperty"
+                      ]
+                    }
+                  ]
+                },
+                "required": [
+                  "matchName"
+                ]
+              }
+            },
+            "required": [
+              "tool",
+              "args"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "description": "v3 absolute sequence-time ToolCalls; zero-based static source times."
+}

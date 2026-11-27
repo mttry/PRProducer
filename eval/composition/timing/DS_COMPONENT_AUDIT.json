@@ -1,0 +1,54 @@
+{
+  "status": "read_only_audit_finished",
+  "groups": {
+    "sft6830": {
+      "sequences": 372,
+      "gtClips": 3981,
+      "predClips": 3722,
+      "matchedClips": 3446,
+      "missingClips": 535,
+      "extraClips": 276,
+      "matches": 3446,
+      "gt_motion": 3350,
+      "gt_opacity": 3350,
+      "layout_applicable_matches": 3350,
+      "pred_missing_motion": 32,
+      "pred_missing_opacity": 33,
+      "layout_zero_matches": 31,
+      "layout_zero_no_matched_subject": 31
+    },
+    "ds_editor_original": {
+      "sequences": 341,
+      "gtClips": 3283,
+      "predClips": 776,
+      "matchedClips": 773,
+      "missingClips": 2510,
+      "extraClips": 3,
+      "matches": 773,
+      "gt_motion": 755,
+      "pred_missing_motion": 622,
+      "gt_opacity": 755,
+      "pred_missing_opacity": 631,
+      "layout_applicable_matches": 755,
+      "layout_zero_matches": 622,
+      "layout_zero_no_matched_subject": 622
+    },
+    "ds_editor_shared_track": {
+      "sequences": 396,
+      "gtClips": 4529,
+      "predClips": 4191,
+      "matchedClips": 4125,
+      "missingClips": 404,
+      "extraClips": 66,
+      "matches": 4125,
+      "gt_motion": 4080,
+      "pred_missing_motion": 2960,
+      "gt_opacity": 4080,
+      "pred_missing_opacity": 3225,
+      "layout_applicable_matches": 4080,
+      "layout_zero_matches": 2959,
+      "layout_zero_no_matched_subject": 2959
+    }
+  },
+  "limitation": "Counts identify absent components and scoring zero mechanism; no claim that omitted GT transforms were all default or visually correct."
+}

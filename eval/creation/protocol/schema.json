@@ -1,0 +1,428 @@
+{
+  "type": "object",
+  "properties": {
+    "facts": {
+      "type": "object",
+      "properties": {
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "first_frame": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "last_frame": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "description": {
+                "type": "string"
+              },
+              "evidence_frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                }
+              }
+            },
+            "required": [
+              "id",
+              "first_frame",
+              "last_frame",
+              "description",
+              "evidence_frames"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "subject",
+                  "decoration",
+                  "title",
+                  "graphic_logo",
+                  "brand_wordmark"
+                ]
+              },
+              "requirement": {
+                "type": "string"
+              },
+              "expected_scene_id": {
+                "type": "string"
+              },
+              "observed_scene_id": {
+                "type": "string"
+              },
+              "observed_content": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "partial",
+                  "contradicted",
+                  "not_observed",
+                  "uncertain"
+                ]
+              },
+              "readability": {
+                "type": "string",
+                "enum": [
+                  "clear",
+                  "partial",
+                  "unreadable",
+                  "not_applicable",
+                  "uncertain"
+                ]
+              },
+              "visible_frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                }
+              },
+              "uncertainty": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "requirement",
+              "expected_scene_id",
+              "observed_scene_id",
+              "observed_content",
+              "status",
+              "readability",
+              "visible_frames",
+              "uncertainty"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "layouts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "scene_id": {
+                "type": "string"
+              },
+              "observation": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "evidence_frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                }
+              }
+            },
+            "required": [
+              "id",
+              "scene_id",
+              "observation",
+              "issue",
+              "evidence_frames"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from_scene_id": {
+                "type": "string"
+              },
+              "to_scene_id": {
+                "type": "string"
+              },
+              "before_frame": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "after_frame": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 36
+              },
+              "observed_type": {
+                "type": "string"
+              },
+              "continuity_observation": {
+                "type": "string"
+              },
+              "element_handoff": {
+                "type": "string"
+              },
+              "issue": {
+                "type": "string"
+              },
+              "uncertainty": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "from_scene_id",
+              "to_scene_id",
+              "before_frame",
+              "after_frame",
+              "observed_type",
+              "continuity_observation",
+              "element_handoff",
+              "issue",
+              "uncertainty"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "realism": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "check_type": {
+                "type": "string",
+                "enum": [
+                  "anatomy_geometry",
+                  "physical_interaction",
+                  "lighting_material",
+                  "temporal_consistency",
+                  "fake_appearance"
+                ]
+              },
+              "finding": {
+                "type": "string",
+                "enum": [
+                  "observed_defect",
+                  "no_observed_defect",
+                  "uncertain",
+                  "not_applicable"
+                ]
+              },
+              "observation": {
+                "type": "string"
+              },
+              "evidence_frames": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                }
+              },
+              "uncertainty": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "check_type",
+              "finding",
+              "observation",
+              "evidence_frames",
+              "uncertainty"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 5,
+          "maxItems": 5
+        }
+      },
+      "required": [
+        "scenes",
+        "elements",
+        "layouts",
+        "transitions",
+        "realism"
+      ],
+      "additionalProperties": false
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "timing": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "evidence_ids",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "evidence_ids",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "visual_richness": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "evidence_ids",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "transition": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "evidence_ids",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "visual_realism": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "score",
+            "evidence_ids",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "timing",
+        "transition",
+        "layout",
+        "visual_richness",
+        "visual_realism"
+      ],
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "facts",
+    "scores",
+    "summary"
+  ],
+  "additionalProperties": false
+}

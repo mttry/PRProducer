@@ -1,0 +1,2920 @@
+{
+ "source": "build_font_style_table.py on font-distribution-audit-20261021 (new SFT fonts), gpt-5.6-sol specimen classification",
+ "fonts": {
+  "DejaVuSans": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DejaVuSans-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Montserrat-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Montserrat-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Montserrat-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Montserrat-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Montserrat-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Montserrat-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "BebasNeue-Regular": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Montserrat-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Roboto-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "DejaVuSans-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "RobotoCondensed-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Roboto-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "BebasNeueBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "BebasKai": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "BebasNeueRegular": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "OpenSans-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "UniSansHeavyCAPS": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OpenSans-Extrabold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Roboto-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "CoolveticaRg-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Montserrat-ExtraBoldItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Raleway-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Lato-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Montserrat-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "DejaVuSans-BoldOblique": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Roboto-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "AlexBrush-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Roboto-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Anton-Regular": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Lato-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Montserrat-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Roboto-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "OpenSans-CondensedBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "OxaniumRoman-ExtraBold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OpenSans": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "UniSansHeavyItalicCAPS": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Rubik-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Raleway-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OpenSans-Semibold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "NexaBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Montserrat-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Raleway-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "ArchivoBlack-Regular": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "DejaVuSans-Oblique": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "NexaLight": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "BebasNeue-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "AmaticSC-Regular": {
+   "category": "handwritten",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "DelaGothicOne-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "ExpresswayRg-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Poppins-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OpenSans-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Metropolis-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lato-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Lato-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Poppins-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Gabrielle": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Elley": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "RobotoCondensed-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Bebas-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Rubik-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Montserrat-Italic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BebasNeueBook": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Righteous-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Arimo-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Amarillo": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Ramabhadra": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Montserrat-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "OptimusPrinceps": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Kanit-ExtraBoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "PlayfairDisplay-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OxaniumRoman-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Metropolis-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Rochester": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "GreatVibes-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Jobless": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Comfortaa-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Oswald-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Mont-HeavyDEMO": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Comfortaa-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Orbitron-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Inter-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "NewYork": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PlayfairDisplay-Black": {
+   "category": "serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Poppins-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "PlayfairDisplay-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BarlowCondensed-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "condensed"
+  },
+  "Exo-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Poppins-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Arizonia-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Poppins-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "ShadowsIntoLight": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "JosefinSans-Regular": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Montserrat-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Staatliches-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Raleway-Regular": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "PressStart2P-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DancingScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lato-Semibold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Allura-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DMSans-9ptRegular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lora-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Montserrat-SemiBoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Raleway-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Poppins-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Cinzel-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Rubik-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "AbrilFatface-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "AmaticSC-Bold": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Scriptina": {
+   "category": "script",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Exmouth": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "MarckScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Oswald-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Dogica": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Rajdhani-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Poppins-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "UniSansThinCAPS": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Rubik-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Changa-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Kanit-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Oswald-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "condensed"
+  },
+  "SquareFont": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Corinthia-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "AbhayaLibre-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PlayfairDisplaySC-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Fabiana-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Oswald-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Metropolis-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Itim-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Orbitron-Medium": {
+   "category": "display",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "KaushanScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Exo-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "JosefinSansRoman-Bold": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Exo-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Orbitron-Black": {
+   "category": "display",
+   "weight": "black",
+   "width": "extended"
+  },
+  "Rubik-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Syne-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OpenSans-ExtraboldItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OpenSans-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "HAMMOCK-Black": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Metropolis-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Expansiva-BoldItalic": {
+   "category": "display",
+   "weight": "bold",
+   "width": "extended"
+  },
+  "Bender-Black": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Carattere-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "CourierPrime-Bold": {
+   "category": "monospace",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LeagueSpartan-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Metropolis-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "OpenSans-SemiBold": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Dashboard-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Destroy": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lato-Heavy": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "SpecialElite-Regular": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Timeless-Normal": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BebasNeue-Book": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Kanit-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Montserrat-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Exo2-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "BlackSingature": {
+   "category": "script",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Colombia-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "DancingScript-Medium": {
+   "category": "script",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "DubTone": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Raleway-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "RobotoSlab-Bold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Barlow-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Raleway-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "RobotoCondensed-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Syncopate-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OpenSans-CondensedLight": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Poppins-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "ChunkFive-Regular": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Rajdhani-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "condensed"
+  },
+  "RobotoCondensed-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "GRATIS": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "RubikMonoOne-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Kalam-Light": {
+   "category": "handwritten",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Kanit-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "PermanentMarker-Regular": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "BebasNeue": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "HauntingAttraction": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "SignatraDEMO": {
+   "category": "script",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Neonize": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "AkayaTelivigala-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Tomodachy": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Inter-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "LeagueScriptThin-Regular": {
+   "category": "script",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Teko-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Corben-Regular": {
+   "category": "slab serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Neuropol-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "extended"
+  },
+  "DimboRegular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Luna": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Aurella-Script": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PixelifySans-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "RobotoSlab-Light": {
+   "category": "slab serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Allstar4": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Roboto-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "YesevaOne": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Inter-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Shlop": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Teko-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "pixelmix": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "RussoOne-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "ShipporiMincho-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "ChunkFive": {
+   "category": "slab serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OxaniumRoman-SemiBold": {
+   "category": "display",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "WorkSans-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Lato-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Quantico-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Arvo-Bold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "FiraSans-Heavy": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Inter-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Kanit-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Quantico-BoldItalic": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Bebas": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Roboto-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Poppins-SemiBoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Expansiva": {
+   "category": "display",
+   "weight": "thin",
+   "width": "extended"
+  },
+  "Orbitron-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "extended"
+  },
+  "ChunkFivePrint": {
+   "category": "slab serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "LibbyBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LibbyRegular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "AlfaSlabOne-Regular": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Allegro": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "BigShouldersDisplay-ExtraBold": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Cairo-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "FiraSans-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LeagueGothic-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Rajdhani-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Arimo-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Sansation-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BigNoodleTitling": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Sacco-SemBdExtCondObliq": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Unna-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "OpenSansLight-Italic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "MountainsofChristmas-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "MesmerizeRg-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Roboto-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "ReservoirGrunge": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Syne-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "GrandHotel-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "SareekaFree": {
+   "category": "script",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Maytra": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Metropolis-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Tangerine-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "UniSansThinItalicCAPS": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "WorkSans-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "AlegreyaSansSC-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Code-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lobster-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Baskervville-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Comfortaa-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Nunito-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Raleway-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "TiltWarp-Regular": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "CourierPrime-Regular": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "FiraSans-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Rubik-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LuckiestGuy-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Mont-ExtraLightDEMO": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Raleway-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Caprasimo-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "BestermindRegular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Panton-BlackitalicCaps": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Syne-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "simpletix": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "MesmerizeLt-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Prompt-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "CinzelDecorative-Black": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Metropolis-ExtraBoldItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Panton-LightitalicCaps": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "ExoRoman-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "FiraSans-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "BowlbyOne-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OpenSans-Italic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Overlock-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Oxanium-Regular": {
+   "category": "display",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Teko-Medium": {
+   "category": "display",
+   "weight": "medium",
+   "width": "condensed"
+  },
+  "Exo-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Gabarito-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Montserrat-ExtraLightItalic": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Raleway-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "UncialAntiqua-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Allison-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Exo-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "FiraSans-Book": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "GlacialIndifference-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "IndieFlower": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Manoyri-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Metropolis-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Oxanium-ExtraLight": {
+   "category": "display",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Unbounded-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-ExtraBoldItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OpenSans-SemiboldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "RougeScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BerkshireSwash-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "CaveatBrush-Regular": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Metropolis-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "SedgwickAveDisplay-Regular": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "StyleScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BigJohn": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "FiraSans-Ultra": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Housemate": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Oswald-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "OxaniumRoman-Medium": {
+   "category": "display",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Vogue-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "VT323-Regular": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Goma-Block": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Syne-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Teko-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Tahu!": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Pacifico": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "AnticDidone-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Exo-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Qwigley-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Satisfy-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "LiberationSansNarrow-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Barriecito-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lato-BlackItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Exo-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "BebasNeueLight": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Inter-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Lato-Italic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Monoton-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Roboto-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "StrandedBRK": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "BarlowCondensed-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "BigShouldersDisplay-Medium": {
+   "category": "display",
+   "weight": "medium",
+   "width": "condensed"
+  },
+  "FiraSans-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "MontserratAlternates-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Yellowtail": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "OxaniumRoman-Light": {
+   "category": "display",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Chivo-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Derivia-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Barlow-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Unna-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "FontaniaRegular": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Antonio-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Rubik-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "DancingScriptOT": {
+   "category": "script",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Daniel-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Arapey-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PlayfairDisplaySC-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "PlusJakartaSans-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Bender-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "CinzelDecorative-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Expressway-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "WorkSans-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "ZombieHolocaust": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "SpaceGrotesk-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Newsreader16pt-Italic": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Newsreader16pt-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Hunters": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Corben-Bold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-Italic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Kanit-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "SixCaps": {
+   "category": "display",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Fahkwang-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "HandletterinkRegular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "LibreBaskerville-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Overlock-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Raleway-Italic": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "ChristmasTimePersonalUse-Regula": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Code-Light": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Dosis-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Dosis-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "ImperialScript-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "KulimPark-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Metropolis-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "OpenSans-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Parisienne-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "MulishRoman-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "RobotoSlab-Regular": {
+   "category": "slab serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Caveat-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Teko-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "ArtBrush": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "TitilliumWeb-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "BarlowCondensed-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Niconne-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Rokkitt-Regular": {
+   "category": "slab serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "GoboldBold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Barlow-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Poppins-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Dongle-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Expansiva-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "extended"
+  },
+  "GreenFuz-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "LeagueScript": {
+   "category": "script",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "MASTERPLAN-TRIAL": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Metropolis-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Rubik-Italic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "newSlendermanswriting": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Bender-BlackItalic": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "DancingScript": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DarkerGrotesque-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Dosis-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Exo-Bold-Italic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lalezar-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "OptimusPrincepsSemiBold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Oregano-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PlayfairDisplay-Medium": {
+   "category": "serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Roboto-Condensed": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Rubik-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "ShareTech-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "TitilliumWeb-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DejaVuSansMono": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DejaVuSansMono-Bold": {
+   "category": "monospace",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LiberationSansNarrow": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "MulishRoman-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "RozhaOne-Regular": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Michroma": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "extended"
+  },
+  "Quicksand-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Barlow-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Sacramento-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Sansation-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "BebasNeue-Thin": {
+   "category": "display",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "Federo-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "TitilliumWeb-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "FiraSans-UltraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Creepster-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Exo2-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Exo2-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "MountainsofChristmas-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "PermanentMarker": {
+   "category": "handwritten",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Silkscreen-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Syncopate-Regular": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "extended"
+  },
+  "AbhayaLibre-Medium": {
+   "category": "serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Amperzand": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Antonio-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "BigShouldersDisplay-Bold": {
+   "category": "display",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "Bitter-BoldItalic": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "CourierPrime": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Dosis-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Dosis-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Exo2-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Gabriela-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "GhastlyPanic": {
+   "category": "display",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "GlacialIndifference-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Koulen-Regular": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "LibreBaskerville-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lora-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "MesmerizeSeSb-Regular": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Nunito-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Quicksand-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Raleway-ExtraBoldItalic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Raleway-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "SUBSCRIBER-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "TiltNeon-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Unbounded-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "CatamaranRoman-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Oswald-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "Couture-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Barlow-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "CormorantGaramond-BoldItalic": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LilitaOne": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Archivo-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Italianno-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "MoonbrightDemo": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Overlock-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "PlayfairDisplaySC-Black": {
+   "category": "serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Unbounded-ExtraBold": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Coiny-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Exo-Light-Italic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "OleoScriptSwashCaps-Regular": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Quicksand-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "SantaChild": {
+   "category": "script",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Syne-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "ALSScript": {
+   "category": "script",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Aleo-Bold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "AndrogyneMedium": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "BigShouldersDisplay-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "BowlbyOneSC-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "DarkerGrotesque-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Evogria": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Exo2-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Galindo-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Girassol-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "GochiHand-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Imbue-Thin": {
+   "category": "serif",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "InstrumentSerif-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Kanit-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Kanit-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lato-SemiboldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "LeagueGothic-Italic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "MerriweatherLight": {
+   "category": "serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Neucha": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Quicksand-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Rajdhani-Semibold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "condensed"
+  },
+  "RazorKeen-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "Sansation-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "SendFlowers-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "SeymourOne": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "TradeMarkDemo-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "UniSansRegular": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "WorkSans-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "font5089": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DejaVuSerif": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "UrbanistRoman-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "UrbanistRoman-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Quantico-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "PixelifySans-Medium": {
+   "category": "display",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Forum": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Ubuntu-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "StardosStencil-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Gunplay-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Lato-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "NotoSans-Thin": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Slackey-Regular": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Philosopher-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Shlop-Regular": {
+   "category": "display",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "RobotoSlab-Thin": {
+   "category": "slab serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Archivo-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Bitter-Bold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Exo2-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Exo2-SemiBoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "KirangHaerang-Regular": {
+   "category": "handwritten",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Molot": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Unbounded-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Bender-BoldItalic": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "ChristmasPudding": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "DellaRespira-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "EvilOfFrankenstein-UltraBlack": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Freshman": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Inter-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "NautilusPompilius": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Poppins-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Shrikhand-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "TitilliumWeb-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "ACaslonPro-BoldItalic": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "ARCO": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "AdineKirnberg-Regular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "AlegreyaSansSC-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "Antonio-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Asgalt-Regular": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Barlow-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "BeautifulPeoplePersonalUse": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "BigShouldersDisplay-Black": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "Coolvetica-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "CormorantGaramond-Bold": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "DMSans-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Dosis-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "condensed"
+  },
+  "Exo-Black-Italic": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "FortunelaRegular": {
+   "category": "script",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "GasoekOne-Regular": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "JoystixMonospace-Regular": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Junegull": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Kanit-MediumItalic": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Kenzo": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "condensed"
+  },
+  "KronaOne-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "extended"
+  },
+  "KulimPark-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "KulimPark-Light": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  },
+  "KulimPark-SemiBold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lato-BoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Lato-Hairline": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "LibreBaskerville-Italic": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Lobster1.4": {
+   "category": "script",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Merriweather-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Montserrat-ThinItalic": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Nickainley-Normal": {
+   "category": "handwritten",
+   "weight": "light",
+   "width": "normal"
+  },
+  "NotoSans-Bold": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Obli-Regular": {
+   "category": "display",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "PWJoyeuxNoel": {
+   "category": "display",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "PhantomFingers": {
+   "category": "display",
+   "weight": "black",
+   "width": "condensed"
+  },
+  "PlayfairDisplay-BoldItalic": {
+   "category": "serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "Poppins-ExtraLightItalic": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "Prata-Regular": {
+   "category": "serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Raleway-SemiBoldItalic": {
+   "category": "sans-serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "RobotoCondensed-LightItalic": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "condensed"
+  },
+  "Rochester-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "ShadowsIntoLightTwo-Regular": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "SourGummy-Black": {
+   "category": "display",
+   "weight": "black",
+   "width": "normal"
+  },
+  "Suntowns": {
+   "category": "handwritten",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Ubuntu": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "Unbounded-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "Urbanist-Regular": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "ZillaSlab-SemiBold": {
+   "category": "slab serif",
+   "weight": "bold",
+   "width": "normal"
+  },
+  "ArchivoItalic-Black": {
+   "category": "sans-serif",
+   "weight": "black",
+   "width": "normal"
+  },
+  "CatamaranRoman-ExtraLight": {
+   "category": "sans-serif",
+   "weight": "thin",
+   "width": "normal"
+  },
+  "DMSans-9ptItalic": {
+   "category": "sans-serif",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "DejaVuSansMono-Oblique": {
+   "category": "monospace",
+   "weight": "regular",
+   "width": "normal"
+  },
+  "JosefinSansRoman-Medium": {
+   "category": "sans-serif",
+   "weight": "medium",
+   "width": "normal"
+  },
+  "JosefinSansRoman-Regular": {
+   "category": "sans-serif",
+   "weight": "light",
+   "width": "normal"
+  }
+ }
+}

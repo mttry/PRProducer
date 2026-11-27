@@ -1,0 +1,275 @@
+{
+  "generated_at": "2026-04-22",
+  "scope": "Tool contract for rebuilding official-like Premiere project JSON into a fresh project",
+  "addressing_model": {
+    "aliases": "Every create-style tool registers a stable alias. Generated plans refer to those aliases instead of Premiere runtime IDs.",
+    "project_root_alias": "The root bin is addressed as project:root.",
+    "sequence_ordering": "If a clip references another sequence as its project item, the child sequence must be created and hydrated before the parent sequence is built.",
+    "timeline_track_items": "Track items are registered under clipAlias at creation time because public UXP does not publish a stable track-item ID comparable to ExtendScript nodeId."
+  },
+  "tools": [
+    {
+      "name": "create_project",
+      "category": "project",
+      "layer": "official_uxp",
+      "api": [
+        "Project.createProject(path)"
+      ],
+      "input": {
+        "projectName": "Display name for the new project",
+        "projectPath": "Absolute output .prproj path"
+      },
+      "notes": "Creates the project file and initializes the alias registry with project:root."
+    },
+    {
+      "name": "create_bin",
+      "category": "project_items",
+      "layer": "official_uxp",
+      "api": [
+        "FolderItem.createBinAction(name, makeUnique)",
+        "Project.executeTransaction(...)"
+      ],
+      "input": {
+        "itemAlias": "Stable alias to register for the bin",
+        "name": "Bin name",
+        "parentAlias": "Alias of the parent bin or project:root"
+      }
+    },
+    {
+      "name": "import_media_item",
+      "category": "project_items",
+      "layer": "official_uxp",
+      "api": [
+        "Project.importFiles(filePaths, suppressUI?, targetBin?, asNumberedStills?)"
+      ],
+      "input": {
+        "projectItemAlias": "Stable alias to register for the imported project item",
+        "filePath": "Absolute media path from the exported JSON",
+        "parentAlias": "Target bin alias",
+        "allowOffline": "If true, the executor may register the item even when the file is missing"
+      }
+    },
+    {
+      "name": "create_generated_project_item",
+      "category": "project_items",
+      "layer": "qe_fallback",
+      "api": [
+        "QE DOM or an internal generator-specific creation path",
+        "Examples: adjustment layer creation, transparent video creation"
+      ],
+      "input": {
+        "projectItemAlias": "Stable alias to register for the generated project item",
+        "generatorType": "Generator kind, for example adjustment_layer",
+        "name": "Project item display name",
+        "parentAlias": "Target bin alias",
+        "durationSecondsHint": "Optional duration hint from the exported snapshot"
+      },
+      "notes": "Used for project items that are not media files and are not sequences."
+    },
+    {
+      "name": "create_sequence_asset",
+      "category": "sequence",
+      "layer": "official_uxp",
+      "api": [
+        "Project.createSequence(name, presetPath?)",
+        "FolderItem.createMoveItemAction(item, newParent)",
+        "Project.executeTransaction(...)"
+      ],
+      "input": {
+        "sequenceAlias": "Stable alias to register for the Sequence object",
+        "projectItemAlias": "Stable alias to register for the sequence project item",
+        "name": "Sequence name",
+        "parentAlias": "Target bin alias or project:root",
+        "frameWidth": "Optional parsed sequence frame width for diagnostics and preset selection",
+        "frameHeight": "Optional parsed sequence frame height for diagnostics and preset selection",
+        "presetPath": "Optional .sqpreset path. When present, Project.createSequence(name, presetPath) should use it to preserve non-default sequence dimensions."
+      },
+      "notes": "Creates the sequence and moves its project item into the desired bin when needed."
+    },
+    {
+      "name": "activate_sequence",
+      "category": "sequence",
+      "layer": "official_uxp",
+      "api": [
+        "Project.openSequence(sequence)",
+        "Project.setActiveSequence(sequence)"
+      ],
+      "input": {
+        "sequenceAlias": "Sequence alias"
+      },
+      "notes": "Kept explicit because some QE-backed write operations require the target sequence to be active."
+    },
+    {
+      "name": "ensure_sequence_track_count",
+      "category": "sequence",
+      "layer": "hybrid",
+      "api": [
+        "SequenceEditor.createInsertProjectItemAction(...) or createOverwriteItemAction(...) to auto-create populated tracks",
+        "QE DOM addTracks/addVideoTrack/addAudioTrack fallback for exact empty-track counts"
+      ],
+      "input": {
+        "sequenceAlias": "Sequence alias",
+        "videoTrackCount": "Exact number of video tracks required by the snapshot",
+        "audioTrackCount": "Exact number of audio tracks required by the snapshot"
+      },
+      "notes": "Public UXP does not expose a direct create-empty-track API, so QE is required when the snapshot contains empty tracks."
+    },
+    {
+      "name": "create_clip_from_project_item",
+      "category": "timeline",
+      "layer": "hybrid",
+      "api": [
+        "SequenceEditor.createInsertProjectItemAction(...)",
+        "SequenceEditor.createOverwriteItemAction(...)",
+        "VideoClipTrackItem.createSetInPointAction(...)",
+        "VideoClipTrackItem.createSetOutPointAction(...)",
+        "AudioClipTrackItem.createSetInPointAction(...)",
+        "AudioClipTrackItem.createSetOutPointAction(...)",
+        "TrackItem.createSetDisabledAction(...)",
+        "QE DOM source patching or insertClip fallback for video-only/audio-only placement when official UXP is insufficient"
+      ],
+      "input": {
+        "clipAlias": "Stable alias to register for the created track item",
+        "sequenceAlias": "Parent sequence alias",
+        "projectItemAlias": "Alias of the media item, generated item, or child sequence project item",
+        "trackType": "video or audio",
+        "trackIndex": "Zero-based target track index",
+        "startTimeSeconds": "Absolute timeline start time",
+        "sourceInSeconds": "Source in point to realize on the track item",
+        "sourceOutSeconds": "Source out point to realize on the track item",
+        "disabled": "Whether the resulting track item should be disabled",
+        "name": "Optional source clip display name",
+        "sourceType": "project_item or sequence"
+      },
+      "notes": "This is the primary placement tool for media clips, generated items such as adjustment layers, and nested sequence clips."
+    },
+    {
+      "name": "create_graphic_clip",
+      "category": "timeline",
+      "layer": "ae_authoring_plus_pr_import",
+      "api": [
+        "After Effects ExtendScript authoring path: CompItem.layers.addText(text)",
+        "After Effects ExtendScript authoring path: Source Text / TextDocument mutation via property('Source Text').setValue(textDocument)",
+        "After Effects Essential Graphics scripting path: Property.canAddToMotionGraphicsTemplate(comp)",
+        "After Effects Essential Graphics scripting path: Property.addToMotionGraphicsTemplate(comp)",
+        "After Effects export path: CompItem.motionGraphicsTemplateName",
+        "After Effects export path: CompItem.exportAsMotionGraphicsTemplate(doOverwrite, folderPath)",
+        "Premiere public UXP import path: SequenceEditor.insertMogrtFromPath(...)",
+        "Premiere ExtendScript fallback import path: sequence.importMGT(mogrtPath, ticks, videoTrackIndex, audioTrackIndex)"
+      ],
+      "input": {
+        "clipAlias": "Stable alias to register for the created graphic track item",
+        "sequenceAlias": "Parent sequence alias",
+        "trackIndex": "Zero-based video track index",
+        "startTimeSeconds": "Absolute timeline start time",
+        "durationSeconds": "Graphic duration",
+        "name": "Graphic clip display name",
+        "disabled": "Whether the resulting track item should be disabled",
+        "graphicCacheKey": "Deterministic cache key derived from the normalized graphicSpec. Identical graphics may reuse the same generated MOGRT artifact.",
+        "textContent": "Exporter-provided plain-text fragments for preview, logging, and fallback naming",
+        "aeProjectPath": "Absolute path where the external AE builder should save its transient or reusable .aep authoring project",
+        "mogrtPath": "Absolute path where the external AE builder should export the generated .mogrt file before Premiere import begins",
+        "graphicSpec": {
+          "summary": "Normalized authoring description to hand to an AE script builder",
+          "fields": {
+            "authoringComponents": "Ordered component snapshots for AE.ADBE Graphic Group / Text / Shape that should be rebuilt inside AE before MOGRT export",
+            "textLayers": "Convenience extraction of text-layer seeds, including Source Text payloads and inferred font/layout values",
+            "shapeLayers": "Convenience extraction of shape-layer seeds, including raw path/appearance arb payloads and transform values",
+            "vectorMotion": "Optional AE.ADBE Graphic Group component snapshot when present",
+            "textContent": "Same text fragment list as top-level textContent, duplicated inside the spec for external builders",
+            "sourceClipName": "Original Premiere clip name"
+          }
+        },
+        "mogrtLibraryName": "Optional Creative Cloud Library name for a fallback MOGRT when file-based generation/import is not used",
+        "mogrtName": "Optional MOGRT element name inside the specified library",
+        "aeBuilderMode": "Optional strategy hint such as rebuild_text_shape_mogrt"
+      },
+      "notes": "Used when a timeline clip has project_item = null in the exported JSON. The expected implementation is an AE scripting pass that rebuilds the Text/Shape/Graphic Group authoring tree into a temporary AE comp, optionally exposes supported controls such as Source Text in Essential Graphics, exports a deterministic .mogrt artifact to mogrtPath, and then imports that MOGRT into Premiere as the resulting clip. This replaces the earlier blank-QE-placeholder strategy for reconstructable text/shape graphics."
+    },
+    {
+      "name": "apply_clip_component_snapshot",
+      "category": "effects_and_components",
+      "layer": "hybrid",
+      "api": [
+        "VideoFilterFactory.createComponent(matchName)",
+        "AudioFilterFactory.createComponentByDisplayName(displayName, clip)",
+        "TrackItem.getComponentChain()",
+        "VideoComponentChain.createAppendComponentAction(component)",
+        "AudioComponentChain.createAppendComponentAction(component)",
+        "ComponentParam.createKeyframe(value)",
+        "ComponentParam.createSetValueAction(keyframe, safeForPlayback?)",
+        "Project.executeTransaction(...)",
+        "QE DOM fallback for Source Text blobs, masks, arb/binary payloads, nested group params, and unsupported keyframe surfaces"
+      ],
+      "input": {
+        "clipAlias": "Target track-item alias",
+        "componentSnapshot": "Component tree with properties, internalProperties, subcomponents, and optional keyframes"
+      },
+      "notes": "The executor should resolve existing built-in components first, append missing effects when needed, then recursively apply the snapshot tree. The generated snapshot intentionally omits UI-only section boundary properties such as Controls/Transition Timing wrappers. For graphic clips created through the AE authoring path, snapshots already consumed inside graphicSpec, such as AE.ADBE Text / AE.ADBE Shape / AE.ADBE Graphic Group, should not be replayed here."
+    },
+    {
+      "name": "create_transition_from_snapshot",
+      "category": "transitions",
+      "layer": "hybrid",
+      "api": [
+        "TransitionFactory.createVideoTransition(matchName)",
+        "VideoClipTrackItem.createAddVideoTransitionAction(transition, options)",
+        "Project.executeTransaction(...)",
+        "QE DOM addTransition fallback for boundary resolution and any audio-transition path"
+      ],
+      "input": {
+        "transitionAlias": "Stable alias to register for the created transition",
+        "sequenceAlias": "Parent sequence alias",
+        "trackType": "video or audio",
+        "trackIndex": "Zero-based target track index",
+        "nearTimeSeconds": "Timeline cut location used to resolve the adjacent boundary",
+        "snapshot": "Transition name, matchName, duration, and component snapshot"
+      },
+      "notes": "For video transitions the preferred path is the official UXP DOM. Audio transitions require QE fallback."
+    },
+    {
+      "name": "add_sequence_marker",
+      "category": "markers",
+      "layer": "official_uxp",
+      "api": [
+        "Markers.getMarkers(sequence)",
+        "Markers.createAddMarkerAction(...)",
+        "Project.executeTransaction(...)"
+      ],
+      "input": {
+        "sequenceAlias": "Sequence alias",
+        "name": "Marker name",
+        "comments": "Marker comment",
+        "markerType": "Marker type string such as Comment",
+        "startTimeSeconds": "Start time in seconds",
+        "durationSeconds": "Marker duration in seconds"
+      }
+    },
+    {
+      "name": "export_sequence_video",
+      "category": "export",
+      "layer": "official_uxp",
+      "api": [
+        "EncoderManager.getManager()",
+        "EncoderManager.exportSequence(sequence, exportType, outputFile?, presetFile?, exportFull?)"
+      ],
+      "input": {
+        "sequenceAlias": "Sequence alias to export. If omitted, the currently active sequence is used.",
+        "outputFile": "Absolute output media path, for example .../render.mp4",
+        "presetFile": "Optional absolute .epr export preset path",
+        "exportType": "Optional export mode override; defaults to immediate export",
+        "exportFull": "Whether to export the full sequence; defaults to true"
+      }
+    },
+    {
+      "name": "save_project",
+      "category": "project",
+      "layer": "official_uxp",
+      "api": [
+        "Project.save()"
+      ],
+      "input": {},
+      "notes": "Persist the reconstructed project once all sequences are materialized."
+    }
+  ]
+}

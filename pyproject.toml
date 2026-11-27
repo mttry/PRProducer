@@ -1,0 +1,16 @@
+[project]
+name = "prproducer"
+version = "0.1.0"
+description = "Automated video creation with a human-like creative workflow (PRProducer)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "PRProducer Authors"}]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120

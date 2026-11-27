@@ -1,0 +1,3254 @@
+{
+  "generated_at": "2026-05-28",
+  "status": "draft_v1",
+  "scope": "Proposed atomic Premiere reconstruction tool definitions for replacing large snapshot-style calls with stronger semantic component-level calls. This is a design-contract draft and does not replace the current executable tool definitions yet.",
+  "source_inventory": {
+    "componentInventoryPath": "data/creativepr/_component_inventory.json",
+    "filesScanned": 445,
+    "componentInstances": 97340,
+    "uniqueComponentKeys": 94,
+    "typedCoverageEstimate": {
+      "coveredInstances": 90055,
+      "coverageRatio": 0.9252,
+      "notes": "Coverage counts the typed matchName families listed in this draft. Remaining long-tail components should use the generic fallback tools."
+    }
+  },
+  "design_principles": [
+    "Primary split target: replace apply_clip_component_snapshot with typed component tools dispatched by matchName.",
+    "Atomicity level for V1: one tool call corresponds to one semantic component unit, not one raw property assignment.",
+    "matchName is the primary dispatch key; displayName is compatibility-only because the dataset mixes Chinese and English UI labels.",
+    "Static values and keyframes stay in the same typed tool when they belong to the same semantic component.",
+    "Long-tail or blob-heavy components remain supported through generic fallback tools instead of forcing premature typed schemas."
+  ],
+  "dispatch_priority": [
+    "Dispatch by componentSnapshot.matchName when available.",
+    "If matchName is missing, optionally dispatch by normalized displayName.",
+    "If neither mapping exists, fall back to ensure_clip_effect + set_clip_effect_param + set_clip_effect_param_keyframes."
+  ],
+  "conventions": {
+    "aliasing": {
+      "clipAlias": "Stable alias for a timeline clip instance.",
+      "componentAlias": "Optional stable alias for a component/effect instance on a clip.",
+      "transitionAlias": "Stable alias for a transition instance."
+    },
+    "coordinates": {
+      "point": "Normalized [x, y] coordinates in sequence space unless the underlying component explicitly uses a different normalized domain.",
+      "quad": "Dictionary with upperLeft, upperRight, lowerLeft, lowerRight normalized points."
+    },
+    "color": {
+      "preferredFormat": "#RRGGBB",
+      "legacyCompatibility": "Existing mapper may normalize integer or object colors into #RRGGBB before emitting these tools."
+    },
+    "keyframe": {
+      "schema": {
+        "timeSeconds": "Absolute sequence time in seconds",
+        "value": "Parameter value at that keyframe",
+        "interpolation": "Optional logical interpolation name such as linear, bezier, or hold",
+        "spatialInterpolation": "Optional logical spatial interpolation name",
+        "inVelocity": "Optional incoming velocity",
+        "inInfluence": "Optional incoming influence",
+        "outVelocity": "Optional outgoing velocity",
+        "outInfluence": "Optional outgoing influence",
+        "bakedCurve": "Optional boolean marker when the source exporter already baked the curve"
+      },
+      "carrier": "Typed tools use keyframesByProperty, a dictionary from logical property name to an array of keyframe objects."
+    },
+    "textDocument": {
+      "summary": "Normalized text-layer payload for AE.ADBE Text authoring.",
+      "fields": {
+        "text": "Rendered plain text string",
+        "fontName": "Preferred font name or PostScript identifier",
+        "fontSize": "Normalized font size from source payload",
+        "fillColor": "Primary fill color in #RRGGBB",
+        "strokeColor": "Primary stroke color in #RRGGBB",
+        "strokeWidth": "Primary stroke width",
+        "tracking": "Character tracking",
+        "leading": "Line spacing / leading",
+        "alignment": "Logical text alignment",
+        "fauxBold": "Whether faux bold is enabled",
+        "fauxItalic": "Whether faux italic is enabled",
+        "capsOption": "Source caps option when present",
+        "textMode": "Authoring identity; legacy importer-pref block titles use legacy_block_text",
+        "textModeSource": "How textMode was derived",
+        "textModeExecution": "Execution text mode; legacy_block_text should be authored as box_text",
+        "textModeConfidence": "Confidence of the text mode inference",
+        "styleRuns": "Optional normalized per-range style run list",
+        "rawSourceText": "Optional original structured source-text payload retained for loss-minimizing reconstruction"
+      }
+    },
+    "shapeSpec": {
+      "summary": "Normalized vector-shape payload for AE.ADBE Shape authoring.",
+      "fields": {
+        "path": "Normalized vector path payload",
+        "appearance": "Normalized fill/stroke/appearance payload",
+        "position": "Optional shape-local position",
+        "scale": "Optional shape-local scale",
+        "horizontalScale": "Optional shape-local horizontal scale",
+        "rotation": "Optional shape-local rotation",
+        "opacity": "Optional shape-local opacity",
+        "anchorPoint": "Optional shape-local anchor point"
+      }
+    }
+  },
+  "input_schema_version": 1,
+  "type_aliases": {
+    "normalized_point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "length": 2,
+      "description": "Normalized [x, y] point."
+    },
+    "color_hex": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "description": "Hex RGB color in #RRGGBB format."
+    },
+    "keyframe": {
+      "type": "object",
+      "properties": {
+        "timeSeconds": {
+          "type": "number",
+          "required": true
+        },
+        "value": {
+          "type": "any",
+          "required": true
+        },
+        "interpolation": {
+          "type": "string",
+          "required": false
+        },
+        "spatialInterpolation": {
+          "type": "string",
+          "required": false
+        },
+        "inVelocity": {
+          "type": "number",
+          "required": false
+        },
+        "inInfluence": {
+          "type": "number",
+          "required": false
+        },
+        "outVelocity": {
+          "type": "number",
+          "required": false
+        },
+        "outInfluence": {
+          "type": "number",
+          "required": false
+        },
+        "bakedCurve": {
+          "type": "boolean",
+          "required": false
+        }
+      }
+    },
+    "keyframe_array": {
+      "type": "array",
+      "items": {
+        "$ref": "#/type_aliases/keyframe"
+      },
+      "description": "Array of keyframe objects."
+    },
+    "keyframes_by_property": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/type_aliases/keyframe_array"
+      },
+      "description": "Map from logical property name to keyframe array."
+    },
+    "text_document": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "required": true
+        },
+        "fontName": {
+          "type": "string",
+          "required": false
+        },
+        "fontSize": {
+          "type": "number",
+          "required": false
+        },
+        "fillColor": {
+          "$ref": "#/type_aliases/color_hex",
+          "required": false
+        },
+        "strokeColor": {
+          "$ref": "#/type_aliases/color_hex",
+          "required": false
+        },
+        "strokeWidth": {
+          "type": "number",
+          "required": false
+        },
+        "tracking": {
+          "type": "number",
+          "required": false
+        },
+        "leading": {
+          "type": "number",
+          "required": false
+        },
+        "alignment": {
+          "type": "string|number",
+          "required": false
+        },
+        "fauxBold": {
+          "type": "boolean",
+          "required": false
+        },
+        "fauxItalic": {
+          "type": "boolean",
+          "required": false
+        },
+        "capsOption": {
+          "type": "string|number",
+          "required": false
+        },
+        "textMode": {
+          "type": "string",
+          "required": false
+        },
+        "textModeSource": {
+          "type": "string",
+          "required": false
+        },
+        "textModeExecution": {
+          "type": "string",
+          "required": false
+        },
+        "textModeConfidence": {
+          "type": "string",
+          "required": false
+        },
+        "styleRuns": {
+          "type": "array<object>",
+          "required": false
+        },
+        "rawSourceText": {
+          "type": "object|string",
+          "required": false
+        }
+      }
+    },
+    "shape_spec": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "object|string|array",
+          "required": false
+        },
+        "appearance": {
+          "type": "object",
+          "required": false
+        },
+        "position": {
+          "$ref": "#/type_aliases/normalized_point",
+          "required": false
+        },
+        "scale": {
+          "type": "number",
+          "required": false
+        },
+        "horizontalScale": {
+          "type": "number",
+          "required": false
+        },
+        "rotation": {
+          "type": "number",
+          "required": false
+        },
+        "opacity": {
+          "type": "number",
+          "required": false
+        },
+        "anchorPoint": {
+          "$ref": "#/type_aliases/normalized_point",
+          "required": false
+        }
+      }
+    },
+    "graphic_mask_sides": {
+      "type": "object",
+      "properties": {
+        "top": {
+          "type": "boolean",
+          "required": false
+        },
+        "bottom": {
+          "type": "boolean",
+          "required": false
+        },
+        "left": {
+          "type": "boolean",
+          "required": false
+        },
+        "right": {
+          "type": "boolean",
+          "required": false
+        }
+      }
+    }
+  },
+  "tool_input_schemas": {
+    "set_clip_motion": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "position": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "scale": {
+        "type": "number",
+        "required": false
+      },
+      "scaleWidth": {
+        "type": "number",
+        "required": false
+      },
+      "uniformScale": {
+        "type": "boolean",
+        "required": false
+      },
+      "rotation": {
+        "type": "number",
+        "required": false
+      },
+      "anchorPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "antiFlicker": {
+        "type": "number",
+        "required": false
+      },
+      "cropLeft": {
+        "type": "number",
+        "required": false
+      },
+      "cropTop": {
+        "type": "number",
+        "required": false
+      },
+      "cropRight": {
+        "type": "number",
+        "required": false
+      },
+      "cropBottom": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "set_clip_opacity": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "opacity": {
+        "type": "number",
+        "required": false
+      },
+      "blendMode": {
+        "type": "string|number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_track_matte_component": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "matteClipAlias": {
+        "type": "string",
+        "required": false
+      },
+      "matteReference": {
+        "type": "string|number|object|null",
+        "required": false
+      },
+      "compositeUsing": {
+        "type": "string|number",
+        "required": false
+      },
+      "reverse": {
+        "type": "boolean",
+        "required": false
+      }
+    },
+    "apply_tint_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "mapBlackTo": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "mapWhiteTo": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "amountToTint": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_transform_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "variant": {
+        "type": "string",
+        "enum": [
+          "geometry",
+          "geometry2"
+        ],
+        "required": true
+      },
+      "position": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "scaleWidth": {
+        "type": "number",
+        "required": false
+      },
+      "scaleHeight": {
+        "type": "number",
+        "required": false
+      },
+      "rotation": {
+        "type": "number",
+        "required": false
+      },
+      "opacity": {
+        "type": "number",
+        "required": false
+      },
+      "anchorPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "skew": {
+        "type": "number",
+        "required": false
+      },
+      "skewAxis": {
+        "type": "number",
+        "required": false
+      },
+      "shutterAngle": {
+        "type": "number",
+        "required": false
+      },
+      "sampling": {
+        "type": "string|number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_mirror_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "reflectionCenter": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "reflectionAngle": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_crop_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "left": {
+        "type": "number",
+        "required": false
+      },
+      "top": {
+        "type": "number",
+        "required": false
+      },
+      "right": {
+        "type": "number",
+        "required": false
+      },
+      "bottom": {
+        "type": "number",
+        "required": false
+      },
+      "edgeFeather": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_drop_shadow_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "shadowColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "opacity": {
+        "type": "number",
+        "required": false
+      },
+      "direction": {
+        "type": "number",
+        "required": false
+      },
+      "distance": {
+        "type": "number",
+        "required": false
+      },
+      "softness": {
+        "type": "number",
+        "required": false
+      },
+      "shadowOnly": {
+        "type": "boolean",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_set_matte_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "matteClipAlias": {
+        "type": "string",
+        "required": false
+      },
+      "matteReference": {
+        "type": "string|number|object|null",
+        "required": false
+      },
+      "useForMatte": {
+        "type": "string|number",
+        "required": false
+      },
+      "ifLayerSizesDiffer": {
+        "type": "boolean",
+        "required": false
+      }
+    },
+    "apply_ramp_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "startPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "endPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "startColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "endColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "rampShape": {
+        "type": "string|number",
+        "required": false
+      },
+      "rampScatter": {
+        "type": "number",
+        "required": false
+      },
+      "blendWithOriginal": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_fast_blur_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "blurriness": {
+        "type": "number",
+        "required": false
+      },
+      "blurDimensions": {
+        "type": "string|number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_offset_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "shiftCenterTo": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "blendWithOriginal": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_gaussian_blur_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "blurriness": {
+        "type": "number",
+        "required": false
+      },
+      "blurDimensions": {
+        "type": "string|number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_corner_pin_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "upperLeft": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "upperRight": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "lowerLeft": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "lowerRight": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_wave_warp_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "waveType": {
+        "type": "string|number",
+        "required": false
+      },
+      "waveHeight": {
+        "type": "number",
+        "required": false
+      },
+      "waveWidth": {
+        "type": "number",
+        "required": false
+      },
+      "direction": {
+        "type": "number",
+        "required": false
+      },
+      "waveSpeed": {
+        "type": "number",
+        "required": false
+      },
+      "pinning": {
+        "type": "string|number",
+        "required": false
+      },
+      "phase": {
+        "type": "number",
+        "required": false
+      },
+      "antiAlias": {
+        "type": "string|number|boolean",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_basic_3d_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "swivel": {
+        "type": "number",
+        "required": false
+      },
+      "tilt": {
+        "type": "number",
+        "required": false
+      },
+      "distanceToImage": {
+        "type": "number",
+        "required": false
+      },
+      "specularHighlight": {
+        "type": "boolean",
+        "required": false
+      },
+      "preview": {
+        "type": "boolean",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_linear_wipe_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "transitionCompletion": {
+        "type": "number",
+        "required": false
+      },
+      "wipeAngle": {
+        "type": "number",
+        "required": false
+      },
+      "feather": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_color_balance_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "red": {
+        "type": "number",
+        "required": false
+      },
+      "green": {
+        "type": "number",
+        "required": false
+      },
+      "blue": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_brightness_contrast_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "brightness": {
+        "type": "number",
+        "required": false
+      },
+      "contrast": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_hls_color_balance_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "hue": {
+        "type": "number",
+        "required": false
+      },
+      "lightness": {
+        "type": "number",
+        "required": false
+      },
+      "saturation": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_procamp_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "brightness": {
+        "type": "number",
+        "required": false
+      },
+      "contrast": {
+        "type": "number",
+        "required": false
+      },
+      "hue": {
+        "type": "number",
+        "required": false
+      },
+      "saturation": {
+        "type": "number",
+        "required": false
+      },
+      "splitPercent": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_ultra_key_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "keyColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "transparency": {
+        "type": "number",
+        "required": false
+      },
+      "highlight": {
+        "type": "number",
+        "required": false
+      },
+      "shadow": {
+        "type": "number",
+        "required": false
+      },
+      "tolerance": {
+        "type": "number",
+        "required": false
+      },
+      "pedestal": {
+        "type": "number",
+        "required": false
+      },
+      "choke": {
+        "type": "number",
+        "required": false
+      },
+      "soften": {
+        "type": "number",
+        "required": false
+      },
+      "contrast": {
+        "type": "number",
+        "required": false
+      },
+      "midpoint": {
+        "type": "number",
+        "required": false
+      },
+      "keySaturation": {
+        "type": "number",
+        "required": false
+      },
+      "spill": {
+        "type": "number",
+        "required": false
+      },
+      "desaturate": {
+        "type": "number",
+        "required": false
+      },
+      "luma": {
+        "type": "number",
+        "required": false
+      },
+      "keyHue": {
+        "type": "number",
+        "required": false
+      },
+      "output": {
+        "type": "string|number",
+        "required": false
+      },
+      "setting": {
+        "type": "string|number",
+        "required": false
+      }
+    },
+    "apply_invert_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "channel": {
+        "type": "string|number",
+        "required": false
+      },
+      "blendWithOriginal": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "insert_graphic_clip": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "sequenceAlias": {
+        "type": "string",
+        "required": true
+      },
+      "trackIndex": {
+        "type": "integer",
+        "required": true
+      },
+      "startTimeSeconds": {
+        "type": "number",
+        "required": true
+      },
+      "durationSeconds": {
+        "type": "number",
+        "required": true
+      },
+      "name": {
+        "type": "string",
+        "required": true
+      },
+      "disabled": {
+        "type": "boolean",
+        "required": false
+      }
+    },
+    "set_graphic_group_transform": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "position": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "scale": {
+        "type": "number",
+        "required": false
+      },
+      "scaleWidth": {
+        "type": "number",
+        "required": false
+      },
+      "uniformScale": {
+        "type": "boolean",
+        "required": false
+      },
+      "rotation": {
+        "type": "number",
+        "required": false
+      },
+      "anchorPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      }
+    },
+    "add_graphic_text_layer": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "textDocument": {
+        "$ref": "#/type_aliases/text_document",
+        "required": true
+      },
+      "position": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "scale": {
+        "type": "number",
+        "required": false
+      },
+      "horizontalScale": {
+        "type": "number",
+        "required": false
+      },
+      "uniformScale": {
+        "type": "boolean",
+        "required": false
+      },
+      "rotation": {
+        "type": "number",
+        "required": false
+      },
+      "opacity": {
+        "type": "number",
+        "required": false
+      },
+      "anchorPoint": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "parentWidth": {
+        "type": "number",
+        "required": false
+      },
+      "parentHeight": {
+        "type": "number",
+        "required": false
+      },
+      "parentRotation": {
+        "type": "number",
+        "required": false
+      },
+      "maskSides": {
+        "$ref": "#/type_aliases/graphic_mask_sides",
+        "required": false
+      }
+    },
+    "add_graphic_shape_layer": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "shapeSpec": {
+        "$ref": "#/type_aliases/shape_spec",
+        "required": true
+      }
+    },
+    "add_video_transition": {
+      "transitionAlias": {
+        "type": "string",
+        "required": true
+      },
+      "sequenceAlias": {
+        "type": "string",
+        "required": true
+      },
+      "trackIndex": {
+        "type": "integer",
+        "required": true
+      },
+      "nearTimeSeconds": {
+        "type": "number",
+        "required": true
+      },
+      "matchName": {
+        "type": "string",
+        "required": true
+      },
+      "name": {
+        "type": "string",
+        "required": false
+      },
+      "durationSeconds": {
+        "type": "number",
+        "required": false
+      },
+      "alignment": {
+        "type": "string|number",
+        "required": false
+      }
+    },
+    "add_audio_transition": {
+      "transitionAlias": {
+        "type": "string",
+        "required": true
+      },
+      "sequenceAlias": {
+        "type": "string",
+        "required": true
+      },
+      "trackIndex": {
+        "type": "integer",
+        "required": true
+      },
+      "nearTimeSeconds": {
+        "type": "number",
+        "required": true
+      },
+      "matchName": {
+        "type": "string",
+        "required": true
+      },
+      "name": {
+        "type": "string",
+        "required": false
+      },
+      "durationSeconds": {
+        "type": "number",
+        "required": false
+      },
+      "alignment": {
+        "type": "string|number",
+        "required": false
+      }
+    },
+    "set_transition_duration": {
+      "transitionAlias": {
+        "type": "string",
+        "required": true
+      },
+      "durationSeconds": {
+        "type": "number",
+        "required": true
+      }
+    },
+    "set_transition_alignment": {
+      "transitionAlias": {
+        "type": "string",
+        "required": true
+      },
+      "alignment": {
+        "type": "string|number",
+        "required": true
+      }
+    },
+    "set_transition_param": {
+      "transitionAlias": {
+        "type": "string",
+        "required": true
+      },
+      "paramName": {
+        "type": "string",
+        "required": true
+      },
+      "value": {
+        "type": "any",
+        "required": true
+      },
+      "keyframes": {
+        "$ref": "#/type_aliases/keyframe_array",
+        "required": false
+      }
+    },
+    "ensure_clip_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": true
+      },
+      "matchName": {
+        "type": "string",
+        "required": true
+      },
+      "displayName": {
+        "type": "string",
+        "required": false
+      },
+      "mediaType": {
+        "type": "string",
+        "enum": [
+          "video",
+          "audio"
+        ],
+        "required": false
+      }
+    },
+    "set_clip_effect_param": {
+      "componentAlias": {
+        "type": "string",
+        "required": true
+      },
+      "paramName": {
+        "type": "string",
+        "required": true
+      },
+      "value": {
+        "type": "any",
+        "required": true
+      }
+    },
+    "set_clip_effect_param_keyframes": {
+      "componentAlias": {
+        "type": "string",
+        "required": true
+      },
+      "paramName": {
+        "type": "string",
+        "required": true
+      },
+      "keyframes": {
+        "$ref": "#/type_aliases/keyframe_array",
+        "required": true
+      }
+    },
+    "apply_turbulent_displace_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "displacement": {
+        "type": "number",
+        "required": false
+      },
+      "amount": {
+        "type": "number",
+        "required": false
+      },
+      "size": {
+        "type": "number",
+        "required": false
+      },
+      "offsetTurbulence": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "complexity": {
+        "type": "number",
+        "required": false
+      },
+      "evolution": {
+        "type": "number",
+        "required": false
+      },
+      "cycleRevolutions": {
+        "type": "number",
+        "required": false
+      },
+      "randomSeed": {
+        "type": "number",
+        "required": false
+      },
+      "pinning": {
+        "type": "number",
+        "required": false
+      },
+      "antialiasingQuality": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_lens_distortion_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "curvature": {
+        "type": "number",
+        "required": false
+      },
+      "verticalDecentering": {
+        "type": "number",
+        "required": false
+      },
+      "horizontalDecentering": {
+        "type": "number",
+        "required": false
+      },
+      "verticalPrismFx": {
+        "type": "number",
+        "required": false
+      },
+      "horizontalPrismFx": {
+        "type": "number",
+        "required": false
+      },
+      "fillColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_mosaic_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "horizontalBlocks": {
+        "type": "number",
+        "required": false
+      },
+      "verticalBlocks": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_motion_blur_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "direction": {
+        "type": "number",
+        "required": false
+      },
+      "blurLength": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_block_dissolve_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "transitionCompletion": {
+        "type": "number",
+        "required": false
+      },
+      "blockWidth": {
+        "type": "number",
+        "required": false
+      },
+      "blockHeight": {
+        "type": "number",
+        "required": false
+      },
+      "feather": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_color_replace_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "similarity": {
+        "type": "number",
+        "required": false
+      },
+      "targetColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "replaceColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_lumetri_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "temperature": {
+        "type": "number",
+        "required": false
+      },
+      "tint": {
+        "type": "number",
+        "required": false
+      },
+      "exposure": {
+        "type": "number",
+        "required": false
+      },
+      "contrast": {
+        "type": "number",
+        "required": false
+      },
+      "highlights": {
+        "type": "number",
+        "required": false
+      },
+      "shadows": {
+        "type": "number",
+        "required": false
+      },
+      "whites": {
+        "type": "number",
+        "required": false
+      },
+      "blacks": {
+        "type": "number",
+        "required": false
+      },
+      "saturation": {
+        "type": "number",
+        "required": false
+      },
+      "vibrance": {
+        "type": "number",
+        "required": false
+      },
+      "sharpen": {
+        "type": "number",
+        "required": false
+      },
+      "fadedFilm": {
+        "type": "number",
+        "required": false
+      },
+      "colorSpace": {
+        "type": "number",
+        "required": false
+      },
+      "hdrWhites": {
+        "type": "number",
+        "required": false
+      },
+      "hdrHighlights": {
+        "type": "number",
+        "required": false
+      },
+      "hdrRange": {
+        "type": "number",
+        "required": false
+      },
+      "noiseReduction": {
+        "type": "number",
+        "required": false
+      },
+      "blur": {
+        "type": "number",
+        "required": false
+      },
+      "amount": {
+        "type": "number",
+        "required": false
+      },
+      "midpoint": {
+        "type": "number",
+        "required": false
+      },
+      "roundness": {
+        "type": "number",
+        "required": false
+      },
+      "feather": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_roughen_edges_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "edgeType": {
+        "type": "number",
+        "required": false
+      },
+      "border": {
+        "type": "number",
+        "required": false
+      },
+      "edgeSharpness": {
+        "type": "number",
+        "required": false
+      },
+      "fractalInfluence": {
+        "type": "number",
+        "required": false
+      },
+      "scale": {
+        "type": "number",
+        "required": false
+      },
+      "stretchWidthOrHeight": {
+        "type": "number",
+        "required": false
+      },
+      "offsetTurbulence": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "complexity": {
+        "type": "number",
+        "required": false
+      },
+      "evolution": {
+        "type": "number",
+        "required": false
+      },
+      "cycleRevolutions": {
+        "type": "number",
+        "required": false
+      },
+      "randomSeed": {
+        "type": "number",
+        "required": false
+      },
+      "edgeColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_luma_curve_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "output": {
+        "type": "number",
+        "required": false
+      },
+      "layout": {
+        "type": "number",
+        "required": false
+      },
+      "splitViewPercent": {
+        "type": "number",
+        "required": false
+      },
+      "point1XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point1YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point2XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point2YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point3XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point3YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point4XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point4YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point5XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point5YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point6XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point6YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point7XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point7YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point8XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point8YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point9XLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point9YLumaCurve": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve23": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve24": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve25": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve26": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve27": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve28": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve29": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve30": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve31": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve32": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve33": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve34": {
+        "type": "number",
+        "required": false
+      },
+      "point10XLumaCurve35": {
+        "type": "number",
+        "required": false
+      },
+      "point10YLumaCurve36": {
+        "type": "number",
+        "required": false
+      },
+      "startThreshold46": {
+        "type": "number",
+        "required": false
+      },
+      "startSoftness47": {
+        "type": "number",
+        "required": false
+      },
+      "endThreshold48": {
+        "type": "number",
+        "required": false
+      },
+      "endSoftness49": {
+        "type": "number",
+        "required": false
+      },
+      "startThreshold54": {
+        "type": "number",
+        "required": false
+      },
+      "startSoftness55": {
+        "type": "number",
+        "required": false
+      },
+      "endThreshold56": {
+        "type": "number",
+        "required": false
+      },
+      "endSoftness57": {
+        "type": "number",
+        "required": false
+      },
+      "startThreshold62": {
+        "type": "number",
+        "required": false
+      },
+      "startSoftness63": {
+        "type": "number",
+        "required": false
+      },
+      "endThreshold64": {
+        "type": "number",
+        "required": false
+      },
+      "endSoftness65": {
+        "type": "number",
+        "required": false
+      },
+      "soften": {
+        "type": "number",
+        "required": false
+      },
+      "edgeThinning": {
+        "type": "number",
+        "required": false
+      },
+      "invert": {
+        "type": "number|boolean",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_noise_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "noiseAmount": {
+        "type": "number",
+        "required": false
+      },
+      "noiseType": {
+        "type": "number|boolean",
+        "required": false
+      },
+      "clipping": {
+        "type": "number|boolean",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_venetian_blinds_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "transitionCompletion": {
+        "type": "number",
+        "required": false
+      },
+      "direction": {
+        "type": "number",
+        "required": false
+      },
+      "width": {
+        "type": "number",
+        "required": false
+      },
+      "feather": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_posterize_time_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "frameRate": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_luma_key_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "threshold": {
+        "type": "number",
+        "required": false
+      },
+      "cutoff": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_bevel_alpha_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "edgeThickness": {
+        "type": "number",
+        "required": false
+      },
+      "lightAngle": {
+        "type": "number",
+        "required": false
+      },
+      "lightIntensity": {
+        "type": "number",
+        "required": false
+      },
+      "lightColor": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    },
+    "apply_four_color_gradient_effect": {
+      "clipAlias": {
+        "type": "string",
+        "required": true
+      },
+      "componentAlias": {
+        "type": "string",
+        "required": false
+      },
+      "point1": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "color1": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "point2": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "color2": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "point3": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "color3": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "point4": {
+        "$ref": "#/type_aliases/normalized_point",
+        "required": false
+      },
+      "color4": {
+        "$ref": "#/type_aliases/color_hex",
+        "required": false
+      },
+      "blend": {
+        "type": "number",
+        "required": false
+      },
+      "dither": {
+        "type": "number",
+        "required": false
+      },
+      "opacity": {
+        "type": "number",
+        "required": false
+      },
+      "blendMode": {
+        "type": "number",
+        "required": false
+      },
+      "keyframesByProperty": {
+        "$ref": "#/type_aliases/keyframes_by_property",
+        "required": false
+      }
+    }
+  },
+  "replacement_plan": {
+    "apply_clip_component_snapshot": {
+      "newStrategy": "Dispatch by componentSnapshot.matchName into a typed tool when supported; otherwise emit generic fallback effect tools.",
+      "primaryTargets": [
+        "set_clip_motion",
+        "set_clip_opacity",
+        "apply_track_matte_component",
+        "apply_tint_effect",
+        "apply_transform_effect",
+        "apply_mirror_effect",
+        "apply_crop_effect",
+        "apply_drop_shadow_effect",
+        "apply_set_matte_effect",
+        "apply_ramp_effect",
+        "apply_fast_blur_effect",
+        "apply_offset_effect",
+        "apply_gaussian_blur_effect",
+        "apply_corner_pin_effect",
+        "apply_wave_warp_effect",
+        "apply_basic_3d_effect",
+        "apply_linear_wipe_effect",
+        "apply_color_balance_effect",
+        "apply_brightness_contrast_effect",
+        "apply_hls_color_balance_effect",
+        "apply_procamp_effect",
+        "apply_ultra_key_effect",
+        "apply_invert_effect",
+        "apply_turbulent_displace_effect",
+        "apply_lens_distortion_effect",
+        "apply_mosaic_effect",
+        "apply_motion_blur_effect",
+        "apply_block_dissolve_effect",
+        "apply_color_replace_effect",
+        "apply_lumetri_effect",
+        "apply_roughen_edges_effect",
+        "apply_luma_curve_effect",
+        "apply_noise_effect",
+        "apply_venetian_blinds_effect",
+        "apply_posterize_time_effect",
+        "apply_luma_key_effect",
+        "apply_bevel_alpha_effect",
+        "apply_four_color_gradient_effect"
+      ]
+    },
+    "create_graphic_clip": {
+      "newStrategy": "Split container insertion from component authoring. The clip shell is created first, then AE.ADBE Graphic Group / Text / Shape authoring components are emitted as separate typed tools.",
+      "primaryTargets": [
+        "insert_graphic_clip",
+        "set_graphic_group_transform",
+        "add_graphic_text_layer",
+        "add_graphic_shape_layer"
+      ]
+    },
+    "create_transition_from_snapshot": {
+      "newStrategy": "Split transition insertion from optional duration/alignment/parameter hydration.",
+      "primaryTargets": [
+        "add_video_transition",
+        "add_audio_transition",
+        "set_transition_duration",
+        "set_transition_alignment",
+        "set_transition_param"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "set_clip_motion",
+      "category": "clip_components",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Motion"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Motion component instance",
+        "position": "Optional normalized [x, y] point",
+        "scale": "Optional uniform scale value",
+        "scaleWidth": "Optional horizontal scale value",
+        "uniformScale": "Optional boolean flag for proportional scaling",
+        "rotation": "Optional rotation value",
+        "anchorPoint": "Optional normalized [x, y] anchor point",
+        "antiFlicker": "Optional anti-flicker filter value",
+        "cropLeft": "Optional left crop value",
+        "cropTop": "Optional top crop value",
+        "cropRight": "Optional right crop value",
+        "cropBottom": "Optional bottom crop value",
+        "keyframesByProperty": "Optional dictionary keyed by logical property names such as position, scale, scaleWidth, rotation, or anchorPoint"
+      },
+      "notes": "Typed replacement for the built-in Motion component."
+    },
+    {
+      "name": "set_clip_opacity",
+      "category": "clip_components",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Opacity"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Opacity component instance",
+        "opacity": "Optional opacity value",
+        "blendMode": "Optional semantic blend mode: normal, dissolve, darken, multiply, color_burn, linear_burn, darker_color, lighten, screen, color_dodge, linear_dodge_add, lighter_color, overlay, soft_light, hard_light, vivid_light, linear_light, pin_light, hard_mix, difference, exclusion, subtract, divide, hue, saturation, color, or luminosity",
+        "keyframesByProperty": "Optional dictionary keyed by opacity or blendMode"
+      },
+      "notes": "Covers the built-in Opacity component including animated opacity."
+    },
+    {
+      "name": "apply_track_matte_component",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Legacy Key Track Matte"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the track matte component instance",
+        "matteClipAlias": "Optional clip alias of the matte source after mapper-side resolution",
+        "matteVideoTrackIndex": "Zero-based video track index containing the matte source, or null for none",
+        "compositeUsing": "Semantic composite mode: matte_alpha or matte_luma",
+        "reverse": "Whether the matte is inverted"
+      },
+      "notes": "Typed replacement for the legacy track-matte component."
+    },
+    {
+      "name": "apply_tint_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Tint"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Tint effect instance",
+        "mapBlackTo": "Mapped black color in #RRGGBB",
+        "mapWhiteTo": "Mapped white color in #RRGGBB",
+        "amountToTint": "Tint amount value",
+        "keyframesByProperty": "Optional dictionary keyed by amountToTint"
+      }
+    },
+    {
+      "name": "apply_transform_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Geometry",
+          "AE.ADBE Geometry2"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Transform effect instance",
+        "variant": "Required transform family identifier: geometry or geometry2",
+        "position": "Optional normalized [x, y] point",
+        "scaleWidth": "Optional horizontal scale value",
+        "scaleHeight": "Optional vertical scale value",
+        "rotation": "Optional rotation value",
+        "opacity": "Optional opacity value",
+        "anchorPoint": "Optional normalized [x, y] anchor point",
+        "skew": "Optional skew value",
+        "skewAxis": "Optional skew-axis value",
+        "shutterAngle": "Optional motion-blur shutter angle",
+        "sampling": "Optional semantic sampling mode: bilinear or bicubic",
+        "keyframesByProperty": "Optional dictionary keyed by any logical transform property"
+      },
+      "notes": "Typed replacement for AE.ADBE Geometry and AE.ADBE Geometry2."
+    },
+    {
+      "name": "apply_mirror_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Mirror"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Mirror effect instance",
+        "reflectionCenter": "Normalized [x, y] reflection center",
+        "reflectionAngle": "Reflection angle value",
+        "keyframesByProperty": "Optional dictionary keyed by reflectionCenter or reflectionAngle"
+      }
+    },
+    {
+      "name": "apply_crop_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE AECrop"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Crop effect instance",
+        "left": "Optional left crop value",
+        "top": "Optional top crop value",
+        "right": "Optional right crop value",
+        "bottom": "Optional bottom crop value",
+        "edgeFeather": "Optional edge-feather value",
+        "keyframesByProperty": "Optional dictionary keyed by left, top, right, or bottom"
+      }
+    },
+    {
+      "name": "apply_drop_shadow_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Drop Shadow"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Drop Shadow effect instance",
+        "shadowColor": "Shadow color in #RRGGBB",
+        "opacity": "Shadow opacity",
+        "direction": "Shadow direction",
+        "distance": "Shadow distance",
+        "softness": "Shadow softness",
+        "shadowOnly": "Whether to render only the shadow",
+        "keyframesByProperty": "Optional dictionary keyed by opacity, distance, or softness"
+      }
+    },
+    {
+      "name": "apply_set_matte_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Set Matte2"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Set Matte effect instance",
+        "matteClipAlias": "Optional clip alias of the matte source after mapper-side resolution",
+        "matteReference": "Optional original matte selector value when alias resolution is not yet available",
+        "useForMatte": "Matte source channel / usage mode",
+        "ifLayerSizesDiffer": "Behavior when source and destination layer sizes differ"
+      }
+    },
+    {
+      "name": "apply_ramp_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Ramp"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Ramp effect instance",
+        "startPoint": "Normalized [x, y] ramp start point",
+        "endPoint": "Normalized [x, y] ramp end point",
+        "startColor": "Start color in #RRGGBB",
+        "endColor": "End color in #RRGGBB",
+        "rampShape": "Semantic ramp shape: linear_ramp or radial_ramp",
+        "rampScatter": "Ramp scatter / diffusion value",
+        "blendWithOriginal": "Blend with original value",
+        "keyframesByProperty": "Optional dictionary keyed by startPoint, endPoint, or blendWithOriginal"
+      }
+    },
+    {
+      "name": "apply_fast_blur_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Fast Blur"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Fast Blur effect instance",
+        "blurriness": "Blur amount",
+        "blurDimensions": "Blur dimensions / axis mode",
+        "keyframesByProperty": "Optional dictionary keyed by blurriness or blurDimensions"
+      }
+    },
+    {
+      "name": "apply_offset_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Offset"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Offset effect instance",
+        "shiftCenterTo": "Normalized [x, y] offset-center target",
+        "blendWithOriginal": "Blend with original value",
+        "keyframesByProperty": "Optional dictionary keyed by shiftCenterTo"
+      }
+    },
+    {
+      "name": "apply_gaussian_blur_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Gaussian Blur 2"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Gaussian Blur effect instance",
+        "blurriness": "Blur amount",
+        "blurDimensions": "Blur dimension / size mode",
+        "keyframesByProperty": "Optional dictionary keyed by blurriness"
+      }
+    },
+    {
+      "name": "apply_corner_pin_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Corner Pin"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Corner Pin effect instance",
+        "upperLeft": "Normalized [x, y] point",
+        "upperRight": "Normalized [x, y] point",
+        "lowerLeft": "Normalized [x, y] point",
+        "lowerRight": "Normalized [x, y] point",
+        "keyframesByProperty": "Optional dictionary keyed by upperLeft, upperRight, lowerLeft, or lowerRight"
+      }
+    },
+    {
+      "name": "apply_wave_warp_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Wave Warp"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Wave Warp effect instance",
+        "waveType": "Waveform type",
+        "waveHeight": "Wave height",
+        "waveWidth": "Wave width",
+        "direction": "Wave direction",
+        "waveSpeed": "Wave speed",
+        "pinning": "Pinning mode",
+        "phase": "Wave phase",
+        "antiAlias": "Anti-aliasing mode/value",
+        "keyframesByProperty": "Optional dictionary keyed by waveHeight, waveWidth, direction, waveSpeed, or phase"
+      }
+    },
+    {
+      "name": "apply_basic_3d_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Basic 3D"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Basic 3D effect instance",
+        "swivel": "Basic 3D swivel / rotation value",
+        "tilt": "Basic 3D tilt value",
+        "distanceToImage": "Distance-to-image value",
+        "specularHighlight": "Whether specular highlight is enabled",
+        "preview": "Whether preview is enabled",
+        "keyframesByProperty": "Optional dictionary keyed by swivel, tilt, or distanceToImage"
+      }
+    },
+    {
+      "name": "apply_linear_wipe_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Linear Wipe"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Linear Wipe effect instance",
+        "transitionCompletion": "Transition completion value",
+        "wipeAngle": "Wipe angle",
+        "feather": "Feather value",
+        "keyframesByProperty": "Optional dictionary keyed by transitionCompletion or wipeAngle"
+      }
+    },
+    {
+      "name": "apply_color_balance_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "PR.ADBE Color Balance"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Color Balance effect instance",
+        "red": "Red balance value",
+        "green": "Green balance value",
+        "blue": "Blue balance value",
+        "keyframesByProperty": "Optional dictionary keyed by red, green, or blue"
+      }
+    },
+    {
+      "name": "apply_brightness_contrast_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Brightness & Contrast 2"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Brightness & Contrast effect instance",
+        "brightness": "Brightness value",
+        "contrast": "Contrast value",
+        "keyframesByProperty": "Optional dictionary keyed by brightness or contrast"
+      }
+    },
+    {
+      "name": "apply_hls_color_balance_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Color Balance (HLS)"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the HLS Color Balance effect instance",
+        "hue": "Hue value",
+        "lightness": "Lightness value",
+        "saturation": "Saturation value",
+        "keyframesByProperty": "Optional dictionary keyed by hue, lightness, or saturation"
+      }
+    },
+    {
+      "name": "apply_procamp_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE ProcAmp"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the ProcAmp effect instance",
+        "brightness": "Brightness value",
+        "contrast": "Contrast value",
+        "hue": "Hue value",
+        "saturation": "Saturation value",
+        "splitPercent": "Split-percent value when present",
+        "keyframesByProperty": "Optional dictionary keyed by brightness, contrast, hue, or saturation"
+      }
+    },
+    {
+      "name": "apply_ultra_key_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Ultra Key"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Ultra Key effect instance",
+        "keyColor": "Primary sampled key color in #RRGGBB",
+        "transparency": "Transparency value",
+        "highlight": "Highlight value",
+        "shadow": "Shadow value",
+        "tolerance": "Tolerance value",
+        "pedestal": "Pedestal / base value",
+        "choke": "Choke / suppression value",
+        "soften": "Soften / softness value",
+        "contrast": "Contrast value",
+        "midpoint": "Midpoint value",
+        "keySaturation": "Key saturation value",
+        "spill": "Spill suppression value",
+        "desaturate": "Desaturation value",
+        "luma": "Luma / brightness value",
+        "keyHue": "Hue value",
+        "output": "Output mode value",
+        "setting": "Preset / setting mode value"
+      },
+      "notes": "V1 intentionally keeps Ultra Key static-only because the current inventory shows no meaningful animation pressure."
+    },
+    {
+      "name": "apply_invert_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Invert"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Invert effect instance",
+        "channel": "Channel selector value",
+        "blendWithOriginal": "Blend with original value",
+        "keyframesByProperty": "Optional dictionary keyed by blendWithOriginal"
+      }
+    },
+    {
+      "name": "insert_graphic_clip",
+      "category": "graphics",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_graphic_clip"
+      ],
+      "dispatch": {
+        "toolNames": [
+          "create_graphic_clip"
+        ]
+      },
+      "input": {
+        "clipAlias": "Stable alias to register for the graphic clip instance",
+        "sequenceAlias": "Parent sequence alias",
+        "trackIndex": "Zero-based video track index",
+        "startTimeSeconds": "Graphic start time",
+        "durationSeconds": "Graphic duration",
+        "name": "Graphic clip display name",
+        "disabled": "Whether the graphic clip is disabled"
+      },
+      "notes": "Creates the graphic clip container only. Text and shape authoring components are emitted separately."
+    },
+    {
+      "name": "set_graphic_group_transform",
+      "category": "graphics",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_graphic_clip"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Graphic Group"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target graphic clip alias",
+        "componentAlias": "Optional stable alias for the Graphic Group component instance",
+        "position": "Optional normalized [x, y] point",
+        "scale": "Optional scale value",
+        "scaleWidth": "Optional horizontal scale value",
+        "uniformScale": "Optional proportional-scaling flag",
+        "rotation": "Optional rotation value",
+        "anchorPoint": "Optional normalized [x, y] anchor point"
+      }
+    },
+    {
+      "name": "add_graphic_text_layer",
+      "category": "graphics",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_graphic_clip"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Text"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target graphic clip alias",
+        "componentAlias": "Optional stable alias for the text authoring component instance",
+        "textDocument": "Normalized text document payload following conventions.textDocument",
+        "position": "Optional normalized [x, y] text-layer position",
+        "scale": "Optional text-layer scale",
+        "horizontalScale": "Optional text-layer horizontal scale",
+        "uniformScale": "Optional proportional-scaling flag",
+        "rotation": "Optional text-layer rotation",
+        "opacity": "Optional text-layer opacity",
+        "anchorPoint": "Optional normalized [x, y] text-layer anchor point",
+        "parentWidth": "Optional parent-width value from the source component",
+        "parentHeight": "Optional parent-height value from the source component",
+        "parentRotation": "Optional parent-rotation value from the source component",
+        "maskSides": "Optional booleans for top, bottom, left, and right side flags when they are semantically relevant"
+      },
+      "notes": "V1 keeps the full text document together because the source payload is highly structured and should stay loss-minimizing."
+    },
+    {
+      "name": "add_graphic_shape_layer",
+      "category": "graphics",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_graphic_clip"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Shape"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target graphic clip alias",
+        "componentAlias": "Optional stable alias for the shape authoring component instance",
+        "shapeSpec": "Normalized shape payload following conventions.shapeSpec"
+      },
+      "notes": "Current inventory frequency is low, but the shape authoring path should still be first-class for graphics."
+    },
+    {
+      "name": "add_video_transition",
+      "category": "transitions",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_transition_from_snapshot"
+      ],
+      "dispatch": {
+        "mediaTypes": [
+          "video"
+        ]
+      },
+      "input": {
+        "transitionAlias": "Stable alias to register for the transition instance",
+        "sequenceAlias": "Parent sequence alias",
+        "trackIndex": "Zero-based video track index",
+        "nearTimeSeconds": "Timeline boundary locator",
+        "matchName": "Transition matchName",
+        "name": "Transition display name",
+        "durationSeconds": "Optional initial duration",
+        "alignment": "Optional initial alignment mode"
+      }
+    },
+    {
+      "name": "add_audio_transition",
+      "category": "transitions",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_transition_from_snapshot"
+      ],
+      "dispatch": {
+        "mediaTypes": [
+          "audio"
+        ]
+      },
+      "input": {
+        "transitionAlias": "Stable alias to register for the transition instance",
+        "sequenceAlias": "Parent sequence alias",
+        "trackIndex": "Zero-based audio track index",
+        "nearTimeSeconds": "Timeline boundary locator",
+        "matchName": "Transition matchName",
+        "name": "Transition display name",
+        "durationSeconds": "Optional initial duration",
+        "alignment": "Optional initial alignment mode"
+      }
+    },
+    {
+      "name": "set_transition_duration",
+      "category": "transitions",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_transition_from_snapshot"
+      ],
+      "input": {
+        "transitionAlias": "Target transition alias",
+        "durationSeconds": "Desired transition duration"
+      }
+    },
+    {
+      "name": "set_transition_alignment",
+      "category": "transitions",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_transition_from_snapshot"
+      ],
+      "input": {
+        "transitionAlias": "Target transition alias",
+        "alignment": "Desired transition alignment / placement mode"
+      }
+    },
+    {
+      "name": "set_transition_param",
+      "category": "transitions",
+      "layer": "atomic_v1",
+      "replaces": [
+        "create_transition_from_snapshot"
+      ],
+      "input": {
+        "transitionAlias": "Target transition alias",
+        "paramName": "Normalized transition parameter name",
+        "value": "Static transition parameter value",
+        "keyframes": "Optional keyframe array when the transition parameter is animated"
+      },
+      "notes": "Generic transition-parameter hydrator. Most current inventory pressure is still on effect components rather than rich transition parameters."
+    },
+    {
+      "name": "apply_turbulent_displace_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Turbulent Displace"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Turbulent Displace effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Turbulent Displace on a clip using explicit typed parameters: displacement, amount, size, offsetTurbulence, complexity, evolution, cycleRevolutions, randomSeed, pinning, antialiasingQuality."
+    },
+    {
+      "name": "apply_lens_distortion_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "PR.ADBE Lens Distortion"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Lens Distortion effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Lens Distortion on a clip using explicit typed parameters: curvature, verticalDecentering, horizontalDecentering, verticalPrismFx, horizontalPrismFx, fillColor."
+    },
+    {
+      "name": "apply_mosaic_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Mosaic"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Mosaic effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Mosaic on a clip using explicit typed parameters: horizontalBlocks, verticalBlocks."
+    },
+    {
+      "name": "apply_motion_blur_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Motion Blur"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Directional Blur effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Directional Blur on a clip using explicit typed parameters: direction, blurLength."
+    },
+    {
+      "name": "apply_block_dissolve_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Block Dissolve"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Block Dissolve effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Block Dissolve on a clip using explicit typed parameters: transitionCompletion, blockWidth, blockHeight, feather."
+    },
+    {
+      "name": "apply_color_replace_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "PR.ADBE Color Replace"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Color Replace effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Color Replace on a clip using explicit typed parameters: similarity, targetColor, replaceColor."
+    },
+    {
+      "name": "apply_lumetri_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Lumetri"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Lumetri Color effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Lumetri Color on a clip using explicit typed parameters: temperature, tint, exposure, contrast, highlights, shadows, whites, blacks, saturation, vibrance, sharpen, fadedFilm, colorSpace, hdrWhites, hdrHighlights, hdrRange, noiseReduction, blur, amount, midpoint, roundness, feather."
+    },
+    {
+      "name": "apply_roughen_edges_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Roughen Edges"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Roughen Edges effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Roughen Edges on a clip using explicit typed parameters: edgeType, border, edgeSharpness, fractalInfluence, scale, stretchWidthOrHeight, offsetTurbulence, complexity, evolution, cycleRevolutions, randomSeed, edgeColor."
+    },
+    {
+      "name": "apply_luma_curve_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Luma Curve"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Luma Curve effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Luma Curve on a clip using explicit typed parameters: output, layout, splitViewPercent, point1XLumaCurve, point1YLumaCurve, point2XLumaCurve, point2YLumaCurve, point3XLumaCurve, point3YLumaCurve, point4XLumaCurve, point4YLumaCurve, point5XLumaCurve, point5YLumaCurve, point6XLumaCurve, point6YLumaCurve, point7XLumaCurve, point7YLumaCurve, point8XLumaCurve, point8YLumaCurve, point9XLumaCurve, point9YLumaCurve, point10XLumaCurve23, point10YLumaCurve24, point10XLumaCurve25, point10YLumaCurve26, point10XLumaCurve27, point10YLumaCurve28, point10XLumaCurve29, point10YLumaCurve30, point10XLumaCurve31, point10YLumaCurve32, point10XLumaCurve33, point10YLumaCurve34, point10XLumaCurve35, point10YLumaCurve36, startThreshold46, startSoftness47, endThreshold48, endSoftness49, startThreshold54, startSoftness55, endThreshold56, endSoftness57, startThreshold62, startSoftness63, endThreshold64, endSoftness65, soften, edgeThinning, invert."
+    },
+    {
+      "name": "apply_noise_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Noise"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Noise effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Noise on a clip using explicit typed parameters: noiseAmount, noiseType, clipping."
+    },
+    {
+      "name": "apply_venetian_blinds_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Venetian Blinds"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Venetian Blinds effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Venetian Blinds on a clip using explicit typed parameters: transitionCompletion, direction, width, feather."
+    },
+    {
+      "name": "apply_posterize_time_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Posterize Time"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Posterize Time effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Posterize Time on a clip using explicit typed parameters: frameRate."
+    },
+    {
+      "name": "apply_luma_key_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Legacy Key Luma"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Luma Key effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Luma Key on a clip using explicit typed parameters: threshold, cutoff."
+    },
+    {
+      "name": "apply_bevel_alpha_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE Bevel Alpha"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the Bevel Alpha effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update Bevel Alpha on a clip using explicit typed parameters: edgeThickness, lightAngle, lightIntensity, lightColor."
+    },
+    {
+      "name": "apply_four_color_gradient_effect",
+      "category": "clip_effects",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "dispatch": {
+        "matchNames": [
+          "AE.ADBE 4ColorGradient"
+        ]
+      },
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Optional stable alias for the 4-Color Gradient effect instance",
+        "params": "Optional dictionary keyed by original effect parameter display name",
+        "keyframesByProperty": "Optional dictionary keyed by original effect parameter display name"
+      },
+      "notes": "Promoted long-tail typed effect. The effect matchName/displayName are implied by the tool name; params keep original Premiere parameter display names.",
+      "description": "Apply or update 4-Color Gradient on a clip using explicit typed parameters: point1, color1, point2, color2, point3, color3, point4, color4, blend, dither, opacity, blendMode."
+    },
+    {
+      "name": "ensure_clip_effect",
+      "category": "generic_fallback",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "input": {
+        "clipAlias": "Target clip alias",
+        "componentAlias": "Stable alias to register for the ensured effect instance",
+        "matchName": "Effect/component matchName",
+        "displayName": "Optional effect/component display name",
+        "mediaType": "Optional clip media type hint such as video or audio"
+      },
+      "notes": "Fallback path for long-tail components whose schemas are not yet promoted to typed tools."
+    },
+    {
+      "name": "set_clip_effect_param",
+      "category": "generic_fallback",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "input": {
+        "componentAlias": "Target component/effect alias",
+        "paramName": "Normalized parameter name",
+        "value": "Static parameter value"
+      }
+    },
+    {
+      "name": "set_clip_effect_param_keyframes",
+      "category": "generic_fallback",
+      "layer": "atomic_v1",
+      "replaces": [
+        "apply_clip_component_snapshot"
+      ],
+      "input": {
+        "componentAlias": "Target component/effect alias",
+        "paramName": "Normalized parameter name",
+        "keyframes": "Keyframe array following conventions.keyframe.schema"
+      }
+    }
+  ]
+}

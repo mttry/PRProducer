@@ -1,0 +1,592 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-23T15:32:31",
+  "purpose": "Premiere Pro common effect enum/value mappings for training and inference normalization.",
+  "premiereVersion": "26.3.0",
+  "sourceFiles": {
+    "blend_mode_mapping": "test_blender_mode.mapping.json",
+    "transform_sampling_mapping": "test_blender_mode.transform_sampling.mapping.json",
+    "track_matte_mapping": "test_blender_mode.track_matte.mapping.json",
+    "track_matte_verification_expected": "test_track_matte_track_id_verification.expected.json",
+    "legacy_ramp_mapping": "test_blender_mode.legacy_ramp.mapping.json"
+  },
+  "effects": {
+    "opacity_blend_mode": {
+      "component": {
+        "matchName": "AE.ADBE Opacity",
+        "opacityPropertyIndex": 0,
+        "blendModeControlPropertyIndex": 1,
+        "blendModeInternalPropertyIndex": 2,
+        "blendModeControlParameterControlType": 10
+      },
+      "modelValueType": "semantic enum string",
+      "executionValueType": "Premiere Opacity Blend Mode controlValue (property index 1, parameterControlType 10)",
+      "note": "Premiere exposes two Blend Mode-like properties. The UI/control parameter is property index 1 / controlValue; property index 2 is the internal value observed in parsed project XML/state.",
+      "modes": {
+        "normal": {
+          "displayNameZh": "正常",
+          "menuOrder": 0,
+          "controlValue": 18,
+          "internalValue": 0
+        },
+        "dissolve": {
+          "displayNameZh": "溶解",
+          "menuOrder": 1,
+          "controlValue": 6,
+          "internalValue": 1
+        },
+        "darken": {
+          "displayNameZh": "变暗",
+          "menuOrder": 2,
+          "controlValue": 3,
+          "internalValue": 3
+        },
+        "multiply": {
+          "displayNameZh": "相乘",
+          "menuOrder": 3,
+          "controlValue": 17,
+          "internalValue": 4
+        },
+        "color_burn": {
+          "displayNameZh": "颜色加深",
+          "menuOrder": 4,
+          "controlValue": 1,
+          "internalValue": 5
+        },
+        "linear_burn": {
+          "displayNameZh": "线性加深",
+          "menuOrder": 5,
+          "controlValue": 13,
+          "internalValue": 6
+        },
+        "darker_color": {
+          "displayNameZh": "深色",
+          "menuOrder": 6,
+          "controlValue": 4,
+          "internalValue": 7
+        },
+        "lighten": {
+          "displayNameZh": "变亮",
+          "menuOrder": 7,
+          "controlValue": 11,
+          "internalValue": 9
+        },
+        "screen": {
+          "displayNameZh": "滤色",
+          "menuOrder": 8,
+          "controlValue": 22,
+          "internalValue": 10
+        },
+        "color_dodge": {
+          "displayNameZh": "颜色减淡",
+          "menuOrder": 9,
+          "controlValue": 2,
+          "internalValue": 11
+        },
+        "linear_dodge_add": {
+          "displayNameZh": "线性减淡（添加）",
+          "menuOrder": 10,
+          "controlValue": 14,
+          "internalValue": 12
+        },
+        "lighter_color": {
+          "displayNameZh": "浅色",
+          "menuOrder": 11,
+          "controlValue": 12,
+          "internalValue": 13
+        },
+        "overlay": {
+          "displayNameZh": "叠加",
+          "menuOrder": 12,
+          "controlValue": 19,
+          "internalValue": 15
+        },
+        "soft_light": {
+          "displayNameZh": "柔光",
+          "menuOrder": 13,
+          "controlValue": 23,
+          "internalValue": 16
+        },
+        "hard_light": {
+          "displayNameZh": "强光",
+          "menuOrder": 14,
+          "controlValue": 8,
+          "internalValue": 17
+        },
+        "vivid_light": {
+          "displayNameZh": "亮光",
+          "menuOrder": 15,
+          "controlValue": 24,
+          "internalValue": 18
+        },
+        "linear_light": {
+          "displayNameZh": "线性光",
+          "menuOrder": 16,
+          "controlValue": 15,
+          "internalValue": 19
+        },
+        "pin_light": {
+          "displayNameZh": "点光",
+          "menuOrder": 17,
+          "controlValue": 20,
+          "internalValue": 20
+        },
+        "hard_mix": {
+          "displayNameZh": "强混合",
+          "menuOrder": 18,
+          "controlValue": 9,
+          "internalValue": 21
+        },
+        "difference": {
+          "displayNameZh": "差值",
+          "menuOrder": 19,
+          "controlValue": 5,
+          "internalValue": 23
+        },
+        "exclusion": {
+          "displayNameZh": "排除",
+          "menuOrder": 20,
+          "controlValue": 7,
+          "internalValue": 24
+        },
+        "subtract": {
+          "displayNameZh": "相减",
+          "menuOrder": 21,
+          "controlValue": 25,
+          "internalValue": 25
+        },
+        "divide": {
+          "displayNameZh": "相除",
+          "menuOrder": 22,
+          "controlValue": 26,
+          "internalValue": 26
+        },
+        "hue": {
+          "displayNameZh": "色相",
+          "menuOrder": 23,
+          "controlValue": 10,
+          "internalValue": 28
+        },
+        "saturation": {
+          "displayNameZh": "饱和度",
+          "menuOrder": 24,
+          "controlValue": 21,
+          "internalValue": 29
+        },
+        "color": {
+          "displayNameZh": "颜色",
+          "menuOrder": 25,
+          "controlValue": 0,
+          "internalValue": 30
+        },
+        "luminosity": {
+          "displayNameZh": "发光度",
+          "menuOrder": 26,
+          "controlValue": 16,
+          "internalValue": 31
+        }
+      },
+      "semanticToControlValue": {
+        "normal": 18,
+        "dissolve": 6,
+        "darken": 3,
+        "multiply": 17,
+        "color_burn": 1,
+        "linear_burn": 13,
+        "darker_color": 4,
+        "lighten": 11,
+        "screen": 22,
+        "color_dodge": 2,
+        "linear_dodge_add": 14,
+        "lighter_color": 12,
+        "overlay": 19,
+        "soft_light": 23,
+        "hard_light": 8,
+        "vivid_light": 24,
+        "linear_light": 15,
+        "pin_light": 20,
+        "hard_mix": 9,
+        "difference": 5,
+        "exclusion": 7,
+        "subtract": 25,
+        "divide": 26,
+        "hue": 10,
+        "saturation": 21,
+        "color": 0,
+        "luminosity": 16
+      },
+      "semanticToInternalValue": {
+        "normal": 0,
+        "dissolve": 1,
+        "darken": 3,
+        "multiply": 4,
+        "color_burn": 5,
+        "linear_burn": 6,
+        "darker_color": 7,
+        "lighten": 9,
+        "screen": 10,
+        "color_dodge": 11,
+        "linear_dodge_add": 12,
+        "lighter_color": 13,
+        "overlay": 15,
+        "soft_light": 16,
+        "hard_light": 17,
+        "vivid_light": 18,
+        "linear_light": 19,
+        "pin_light": 20,
+        "hard_mix": 21,
+        "difference": 23,
+        "exclusion": 24,
+        "subtract": 25,
+        "divide": 26,
+        "hue": 28,
+        "saturation": 29,
+        "color": 30,
+        "luminosity": 31
+      },
+      "controlValueToSemantic": {
+        "18": "normal",
+        "6": "dissolve",
+        "3": "darken",
+        "17": "multiply",
+        "1": "color_burn",
+        "13": "linear_burn",
+        "4": "darker_color",
+        "11": "lighten",
+        "22": "screen",
+        "2": "color_dodge",
+        "14": "linear_dodge_add",
+        "12": "lighter_color",
+        "19": "overlay",
+        "23": "soft_light",
+        "8": "hard_light",
+        "24": "vivid_light",
+        "15": "linear_light",
+        "20": "pin_light",
+        "9": "hard_mix",
+        "5": "difference",
+        "7": "exclusion",
+        "25": "subtract",
+        "26": "divide",
+        "10": "hue",
+        "21": "saturation",
+        "0": "color",
+        "16": "luminosity"
+      },
+      "internalValueToSemantic": {
+        "0": "normal",
+        "1": "dissolve",
+        "3": "darken",
+        "4": "multiply",
+        "5": "color_burn",
+        "6": "linear_burn",
+        "7": "darker_color",
+        "9": "lighten",
+        "10": "screen",
+        "11": "color_dodge",
+        "12": "linear_dodge_add",
+        "13": "lighter_color",
+        "15": "overlay",
+        "16": "soft_light",
+        "17": "hard_light",
+        "18": "vivid_light",
+        "19": "linear_light",
+        "20": "pin_light",
+        "21": "hard_mix",
+        "23": "difference",
+        "24": "exclusion",
+        "25": "subtract",
+        "26": "divide",
+        "28": "hue",
+        "29": "saturation",
+        "30": "color",
+        "31": "luminosity"
+      },
+      "pairToSemantic": {
+        "18:0": "normal",
+        "6:1": "dissolve",
+        "3:3": "darken",
+        "17:4": "multiply",
+        "1:5": "color_burn",
+        "13:6": "linear_burn",
+        "4:7": "darker_color",
+        "11:9": "lighten",
+        "22:10": "screen",
+        "2:11": "color_dodge",
+        "14:12": "linear_dodge_add",
+        "12:13": "lighter_color",
+        "19:15": "overlay",
+        "23:16": "soft_light",
+        "8:17": "hard_light",
+        "24:18": "vivid_light",
+        "15:19": "linear_light",
+        "20:20": "pin_light",
+        "9:21": "hard_mix",
+        "5:23": "difference",
+        "7:24": "exclusion",
+        "25:25": "subtract",
+        "26:26": "divide",
+        "10:28": "hue",
+        "21:29": "saturation",
+        "0:30": "color",
+        "16:31": "luminosity"
+      }
+    },
+    "transform_sampling": {
+      "component": {
+        "displayNameZh": "变换",
+        "displayNameEn": "Transform",
+        "matchName": "AE.ADBE Geometry2",
+        "componentIndex": 2,
+        "samplingPropertyIndex": 11,
+        "samplingPropertyDisplayNameZh": "采样",
+        "samplingPropertyDisplayNameEn": "Sampling"
+      },
+      "modelValueType": "semantic enum string",
+      "executionValueType": "integer value at Transform/Sampling property",
+      "modes": {
+        "bilinear": {
+          "displayNameZh": "双线性",
+          "displayNameEn": "Bilinear",
+          "menuOrder": 0,
+          "value": 0,
+          "sourceClipName": "Bilinear",
+          "sourceClipNodeId": "000f4244"
+        },
+        "bicubic": {
+          "displayNameZh": "双立方",
+          "displayNameEn": "Bicubic",
+          "menuOrder": 1,
+          "value": 1,
+          "sourceClipName": "Bicubic",
+          "sourceClipNodeId": "000f4245"
+        }
+      },
+      "semanticToValue": {
+        "bilinear": 0,
+        "bicubic": 1
+      },
+      "valueToSemantic": {
+        "0": "bilinear",
+        "1": "bicubic"
+      }
+    },
+    "track_matte_key": {
+      "component": {
+        "displayNameZh": "轨道遮罩键",
+        "displayNameEn": "Track Matte Key",
+        "matchName": "AE.ADBE Legacy Key Track Matte"
+      },
+      "modelValueType": {
+        "matteReference": "matteVideoTrackIndex: zero-based video track index, or null for none",
+        "compositeUsing": "matte_alpha | matte_luma",
+        "reverse": "boolean"
+      },
+      "executionValueType": {
+        "matteReference": "Resolve current sequence video track id/display track. Raw parsed project values are video track IDs, not indexes.",
+        "compositeUsing": "integer 0/1",
+        "reverse": "boolean"
+      },
+      "properties": {
+        "matteReference": {
+          "propertyIndex": 0,
+          "displayNameZh": "遮罩:",
+          "displayNameEn": "Matte",
+          "rawProjectValueKind": "sequence.video_tracks[].id",
+          "noneRawValue": 4294967295,
+          "noneSignedEquivalent": -1,
+          "normalizedNoneValue": null,
+          "normalizationRule": "Find the video track whose id equals the raw value, then expose its zero-based index as matteVideoTrackIndex.",
+          "uxpWriteRule": "Resolve against the current sequence and write matteVideoTrackIndex + 1 as the displayed one-based video track number."
+        },
+        "compositeUsing": {
+          "propertyIndex": 1,
+          "displayNameZh": "合成方式:",
+          "displayNameEn": "Composite Using",
+          "normalizedValueType": "enum",
+          "normalizationRule": "Convert raw 0/1 values to matte_alpha/matte_luma before exposing tool calls to the model.",
+          "uxpWriteRule": "Convert matte_alpha/matte_luma back to 0/1 only at the Premiere execution boundary.",
+          "modes": {
+            "matte_alpha": {
+              "displayNameZh": "Alpha 遮罩",
+              "displayNameEn": "Matte Alpha",
+              "value": 0
+            },
+            "matte_luma": {
+              "displayNameZh": "亮度遮罩",
+              "displayNameEn": "Matte Luma",
+              "value": 1
+            }
+          }
+        },
+        "reverse": {
+          "propertyIndex": 2,
+          "displayNameZh": "反向",
+          "displayNameEn": "Reverse",
+          "valueType": "boolean"
+        }
+      },
+      "semanticToCompositeUsingValue": {
+        "matte_alpha": 0,
+        "matte_luma": 1
+      },
+      "compositeUsingValueToSemantic": {
+        "0": "matte_alpha",
+        "1": "matte_luma"
+      },
+      "observedSamples": [
+        {
+          "targetClipName": "V1 target - V3 matte (raw track id 29)",
+          "targetVideoTrackIndex": 0,
+          "rawMatteValue": 29,
+          "resolvedMatteTrackId": 29,
+          "resolvedMatteVideoTrackIndex": 2,
+          "resolvedDisplayTrackName": "视频 3",
+          "compositeUsing": 0,
+          "compositeUsingSemantic": "matte_alpha",
+          "reverse": false
+        },
+        {
+          "targetClipName": "V1 target - V2 matte (raw track id 17)",
+          "targetVideoTrackIndex": 0,
+          "rawMatteValue": 17,
+          "resolvedMatteTrackId": 17,
+          "resolvedMatteVideoTrackIndex": 1,
+          "resolvedDisplayTrackName": "视频 2",
+          "compositeUsing": 1,
+          "compositeUsingSemantic": "matte_luma",
+          "reverse": false
+        },
+        {
+          "targetClipName": "V1 target - None (raw UINT32_MAX)",
+          "targetVideoTrackIndex": 0,
+          "rawMatteValue": 4294967295,
+          "resolvedMatteVideoTrackIndex": null,
+          "resolvedDisplayTrackName": "无",
+          "compositeUsing": 0,
+          "compositeUsingSemantic": "matte_alpha",
+          "compositeUsingEffective": false,
+          "reverse": false
+        },
+        {
+          "targetClipName": "V2 target - V3 matte (raw track id 29)",
+          "targetVideoTrackIndex": 1,
+          "rawMatteValue": 29,
+          "resolvedMatteTrackId": 29,
+          "resolvedMatteVideoTrackIndex": 2,
+          "resolvedDisplayTrackName": "视频 3",
+          "compositeUsing": 0,
+          "compositeUsingSemantic": "matte_alpha",
+          "reverse": false
+        }
+      ],
+      "crossCheck": {
+        "source": "case 268445, sequence Magic Logo - Your Color",
+        "rawMatteValue": 16,
+        "resolvedTrack": {
+          "id": 16,
+          "index": 6,
+          "displayName": "视频 7"
+        },
+        "conclusion": "The raw project value is a track id, not a displayed track number."
+      }
+    },
+    "legacy_gradient_ramp": {
+      "component": {
+        "displayNameZh": "渐变",
+        "displayNameEn": "Gradient Ramp",
+        "matchName": "AE.ADBE Ramp"
+      },
+      "modelValueType": "semantic enum string for rampShape; hex color for color params; normalized points for points",
+      "executionValueType": "integer 0/1 for rampShape at Premiere execution boundary",
+      "properties": {
+        "startPoint": {
+          "propertyIndex": 0,
+          "displayNameZh": "渐变起点",
+          "displayNameEn": "Start of Ramp",
+          "valueType": "normalized_point"
+        },
+        "startColor": {
+          "propertyIndex": 1,
+          "displayNameZh": "起始颜色",
+          "displayNameEn": "Start Color",
+          "valueType": "hex_color"
+        },
+        "endPoint": {
+          "propertyIndex": 2,
+          "displayNameZh": "渐变终点",
+          "displayNameEn": "End of Ramp",
+          "valueType": "normalized_point"
+        },
+        "endColor": {
+          "propertyIndex": 3,
+          "displayNameZh": "结束颜色",
+          "displayNameEn": "End Color",
+          "valueType": "hex_color"
+        },
+        "rampShape": {
+          "propertyIndex": 4,
+          "displayNameZh": "渐变形状",
+          "displayNameEn": "Ramp Shape",
+          "normalizedValueType": "enum",
+          "modes": {
+            "linear_ramp": {
+              "displayNameZh": "线性渐变",
+              "displayNameEn": "Linear Ramp",
+              "menuOrder": 0,
+              "value": 0
+            },
+            "radial_ramp": {
+              "displayNameZh": "径向渐变",
+              "displayNameEn": "Radial Ramp",
+              "menuOrder": 1,
+              "value": 1
+            }
+          }
+        },
+        "rampScatter": {
+          "propertyIndex": 5,
+          "displayNameZh": "渐变扩散",
+          "displayNameEn": "Ramp Scatter",
+          "valueType": "number"
+        },
+        "blendWithOriginal": {
+          "propertyIndex": 6,
+          "displayNameZh": "与原始图像混合",
+          "displayNameEn": "Blend With Original",
+          "valueType": "number"
+        }
+      },
+      "semanticToRampShapeValue": {
+        "linear_ramp": 0,
+        "radial_ramp": 1
+      },
+      "rampShapeValueToSemantic": {
+        "0": "linear_ramp",
+        "1": "radial_ramp"
+      },
+      "evidence": [
+        {
+          "source": "case 298010, sequence LOGO, clip Sneaker Logo.psd",
+          "rawValue": 0,
+          "semanticValue": "linear_ramp"
+        },
+        {
+          "source": "case 15691, sequence Final Export, clip Color Matte",
+          "rawValue": 1,
+          "semanticValue": "radial_ramp"
+        }
+      ]
+    }
+  },
+  "knownCoverage": [
+    "AE.ADBE Opacity / Blend Mode",
+    "AE.ADBE Geometry2 / Transform Sampling",
+    "AE.ADBE Legacy Key Track Matte / Matte reference + Composite Using",
+    "AE.ADBE Ramp / legacy Gradient Ramp shape"
+  ],
+  "knownGaps": [
+    "The five-option pattern menu shown in Premiere was not found in the saved local mapping JSONs; do not treat it as AE.ADBE Ramp legacy rampShape unless separately sampled.",
+    "Color parameters are represented as hex colors in normalized tool calls; exact UXP/CEP color write behavior is implemented in execution code rather than this enum table."
+  ]
+}

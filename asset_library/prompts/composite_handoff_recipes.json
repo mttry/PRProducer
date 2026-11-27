@@ -1,0 +1,46 @@
+{
+  "_source": "training/transition_recipe_audit_20261026/wording (most frequent training phrasings); v2 adds the training timing phrases 'over the first portion of the clip' (~1,300 rows) and 'during the final portion of the clip' so an entrance/exit occupies only the hand-off window. See COMPOSITE_BMK_V2_PLAN_20261027.md section 4.",
+  "entrance": {
+    "land_from_enlarged": {"field": "spatial_layout", "check": "(begins|starts) with a broad, tall extent[^.]*\\.[^.]*first portion|first portion[^.]*(scales|shrinks) down",
+      "sentence": "Centered on the canvas. The graphic begins with a broad, tall extent that extends partially beyond the left, top, right, and bottom canvas edges, and over the first portion of the clip it scales down to a broad, tall extent fully within the canvas boundaries, then holds. The horizontal and vertical center positions remain unchanged."},
+    "slide_in_from_right": {"field": "spatial_layout", "check": "outside the canvas on the right[^.]*first portion|first portion[^.]*leftward",
+      "sentence": "The graphic begins entirely outside the canvas on the right side and, over the first portion of the clip, moves leftward to a centered position where its broad and tall raster bounds fill the frame, then holds. The vertical position remains unchanged."},
+    "slide_in_from_left": {"field": "spatial_layout", "check": "outside the canvas on the left[^.]*first portion|first portion[^.]*rightward",
+      "sentence": "The graphic begins entirely outside the canvas on the left side and, over the first portion of the clip, moves rightward to a centered position where its broad and tall raster bounds fill the frame, then holds. The vertical position remains unchanged."},
+    "slide_in_from_bottom": {"field": "spatial_layout", "check": "below the bottom edge[^.]*first portion|first portion[^.]*upward",
+      "sentence": "The graphic begins with its raster bounds entirely below the bottom edge of the canvas, centered horizontally, and over the first portion of the clip it moves vertically upward until its broad and tall bounds fill the canvas, then holds. The horizontal position remains unchanged."},
+    "slide_in_from_top": {"field": "spatial_layout", "check": "above the top edge[^.]*first portion|first portion[^.]*downward",
+      "sentence": "The graphic begins with its raster bounds entirely above the top edge of the canvas, centered horizontally, and over the first portion of the clip it moves vertically downward until its broad and tall bounds fill the canvas, then holds. The horizontal position remains unchanged."},
+    "fade_in": {"field": "effect_behavior", "check": "fades in from (zero|invisible)[^.]*first portion",
+      "sentence": "Opacity fades in from zero to full over the first portion of the clip, then holds at full opacity."},
+    "blur_in": {"field": "effect_behavior", "check": "blur[^.]*high intensity[^.]*first portion",
+      "sentence": "A Gaussian blur starts at a high intensity and clears to sharp over the first portion of the clip, then remains sharp."},
+    "none": null
+  },
+  "exit": {
+    "slide_out_left": {"field": "spatial_layout", "check": "final portion[^.]*to the left",
+      "sentence": "During the final portion of the clip, it moves horizontally to the left, ending with its raster bounds entirely outside the canvas on the left side. The vertical position remains unchanged."},
+    "slide_out_right": {"field": "spatial_layout", "check": "final portion[^.]*to the right",
+      "sentence": "During the final portion of the clip, it moves horizontally to the right, ending with its raster bounds entirely outside the canvas on the right side. The vertical position remains unchanged."},
+    "slide_out_up": {"field": "spatial_layout", "check": "final portion[^.]*upward",
+      "sentence": "During the final portion of the clip, it moves vertically upward until its entire raster extent is positioned above the visible frame. The horizontal position remains unchanged."},
+    "slide_out_down": {"field": "spatial_layout", "check": "final portion[^.]*downward",
+      "sentence": "During the final portion of the clip, it moves vertically downward until its entire raster extent is positioned below the visible frame. The horizontal position remains unchanged."},
+    "zoom_out_past_frame": {"field": "spatial_layout", "check": "final portion[^.]*expands",
+      "sentence": "During the final portion of the clip, the graphic expands in size until its raster bounds extend partially beyond all four edges of the canvas, with its center unchanged."},
+    "none": null
+  },
+  "grammars": {
+    "crossfade": {"exit": [], "entrance": ["fade_in"], "mood": "gentle, warm, elegant"},
+    "push": {"exit": ["slide_out_{dir}"], "entrance": ["slide_in_from_{opposite}"], "mood": "energetic, travel, sports, tech"},
+    "zoom_through": {"exit": ["zoom_out_past_frame"], "entrance": ["land_from_enlarged", "fade_in"], "mood": "dynamic, bold, cinematic"},
+    "blur_dissolve": {"exit": [], "entrance": ["blur_in", "fade_in"], "mood": "dreamy, soft, nostalgic"}
+  },
+  "push_opposite": {"left": "right", "right": "left", "up": "bottom", "down": "top"},
+  "opening": ["fade_in", "land_from_enlarged", "blur_in", "none"],
+  "adjustment": {
+    "offset_whip": {"effect_behavior": "Applies a directional motion streak blur to the right, with the blur length pulsing from zero to a peak and back to zero. The underlying composite scrolls horizontally to the right with wraparound, starting from a full canvas offset and settling to center."},
+    "mirror_replicate": {"effect_behavior": "Applies four static mirror reflections (up, down, left, right) and a replicate effect with a count of three."},
+    "none": null
+  }
+}

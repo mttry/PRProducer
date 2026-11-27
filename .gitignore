@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+runs/
+outputs/
+data/
+*.sqlite
+*.sqlite3
+configs/env.local
+.pytest_cache/
+asset_library/stock_cache/
+*.log
