@@ -21,9 +21,9 @@ MODEL = "eval-BAAI-bge-m3-embedding"
 DIM = 1024
 
 def load_key():
-    k = os.environ.get("API_KEY")
+    k = (os.environ.get("API_KEY") or os.environ.get("PRPRODUCER_API_KEY"))
     if not k:
-        k = json.load(open(os.path.expanduser("~/.stepcode/config.json")))["apiKey"]
+        raise RuntimeError("Set API_KEY or PRPRODUCER_API_KEY to your model-endpoint key")
     return k.strip()
 
 def retrieval_text(r):

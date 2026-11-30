@@ -8,7 +8,7 @@ asset exactly one acquisition method:
 
     source_asset_id  -> reuse a user-provided asset
     source_sequence_id -> insert another sequence's render (type=sequence)
-    query            -> retrieve   (retrieve.py: MotionArray + Pixabay/Pexels)
+    query            -> retrieve   (retrieve.py: local library + Pixabay/Pexels)
     prompt           -> generate   (generate.py: T2I / T2V)
     text_content     -> render later (EditPlanner's job)
 
@@ -134,9 +134,9 @@ deeper sequence nesting. Keep one scene in `seq_intro_final`; `seq_logo` and
 
 
 def _key():
-    k = os.environ.get("API_KEY")
+    k = (os.environ.get("API_KEY") or os.environ.get("PRPRODUCER_API_KEY"))
     if not k:
-        k = json.load(open(os.path.expanduser("~/.stepcode/config.json")))["apiKey"]
+        raise RuntimeError("Set API_KEY or PRPRODUCER_API_KEY to your model-endpoint key")
     return k.strip()
 
 

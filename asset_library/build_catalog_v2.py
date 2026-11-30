@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the MotionArray asset library (catalog_v2) from Gemini-3.5 captions.
+"""Rebuild the local library asset library (catalog_v2) from Gemini-3.5 captions.
 
 Source: <work>/<case_id>/asset_captions.json (one record per asset, with a rich
 VLM caption + visual_elements + alpha_or_matte_role + hard media_metadata incl.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PyTorch-style dataset for Motion Array editing training.
+"""PyTorch-style dataset for editing-trace training.
 
 This dataset does not write expanded per-step state JSONs to disk.
 Instead, it reconstructs the full tree-shaped project state lazily inside

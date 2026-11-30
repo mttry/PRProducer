@@ -232,8 +232,9 @@ See [`eval/README.md`](eval/README.md) for the protocols and aggregation.
 python -m pytest -q tests
 ```
 
-Tests that need Linux font paths, timecode-capable FFmpeg, or the evaluation data are skipped
-with a reason (`tests/environment_skips.txt`).
+Some tests need optional dependencies (`requirements-train.txt`), Linux font paths, a timecode-capable
+FFmpeg, or the evaluation data; these are skipped or fail on a machine without them
+(see `tests/environment_skips.txt`).
 
 ## Repository Structure
 

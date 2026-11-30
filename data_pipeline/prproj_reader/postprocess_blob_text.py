@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Postprocess existing Motion Array datasets with legacy blob text decoding.
+"""Postprocess existing datasets with legacy blob text decoding.
 
 The original pipeline wrote exporter JSON, tool_calls, step metadata, and
 optionally final training data before ImporterPrefs title blobs were decoded.

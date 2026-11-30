@@ -4,10 +4,10 @@
 Consumes the `query` field emitted by concept extraction / sequence planning and
 returns ranked assets. Two backends behind one interface:
 
-  local  — catalog_v2.sqlite (MotionArray): hybrid FTS5 keyword + bge-m3 vector,
+  local  — catalog_v2.sqlite (local library): hybrid FTS5 keyword + bge-m3 vector,
            filtered by the 4-way class (semantic/effect/mask/audio) and style.
   stock  — Pixabay + Pexels (photos & videos) for real-world semantic footage
-           that MotionArray lacks.
+           that local library lacks.
 
 Keys are read from the environment (see PRPRODUCER_STOCK_KEYS_FILE in configs/env.example); never
 hardcode them.
@@ -77,9 +77,9 @@ def _session():
     return s
 
 def _proxy_key():
-    k = os.environ.get("API_KEY")
+    k = (os.environ.get("API_KEY") or os.environ.get("PRPRODUCER_API_KEY"))
     if not k:
-        k = json.load(open(os.path.expanduser("~/.stepcode/config.json")))["apiKey"]
+        raise RuntimeError("Set API_KEY or PRPRODUCER_API_KEY to your model-endpoint key")
     return k.strip()
 
 
@@ -271,7 +271,7 @@ def main():
         t0 = time.time()
         rs = search_local(args.db, args.query, aclass=args.aclass, style=args.style,
                           media_type=args.media, top_k=args.top_k)
-        print(f"\n=== LOCAL (MotionArray) '{args.query}' "
+        print(f"\n=== LOCAL (local library) '{args.query}' "
               f"class={args.aclass or '*'} style={args.style or '*'} — {time.time()-t0:.1f}s ===")
         for r in rs:
             dim = f"{r['width']}x{r['height']}" if r["width"] else "-"
