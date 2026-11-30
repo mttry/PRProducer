@@ -16,12 +16,20 @@ inside it, without losing the surrounding composition.
 | AssetCollector — concept extraction, retrieval, generation | `asset_library/plan.py`, `retrieve.py`, `generate.py`, `image_matting.py`, `video_matting.py` | `retrieve.py` queries a local FTS5+vector catalog and optional stock APIs; `generate.py` covers T2I/T2V and Gemini image generation. |
 | AssetCollector — captioning | `semantic_case_annotation/pipeline.py`, `prproducer/creative_caption_input.py`, `prproducer/creative_audio_caption_gemini.py` | Visual captions from a VLM, audio captions from Gemini. |
 | AssetCollector — organisation | `prproducer/creative_composite.py`, `creative_two_stage.py`, `creative_asset_grounding.py`, `creative_temporal_sources.py` | Builds the nested sequence hierarchy and freezes per-step captions. |
-| EditPlanner — guidance | `prproducer/creative_style_director.py`, `creative_global_guidance.py`, `creative_layout_playbook.py` | Sequence-level intent, layout and style guidance. |
+| EditPlanner — guidance | `prproducer/creative_global_guidance.py`, `creative_layout_playbook.py` | Sequence-level intent, layout and style guidance. |
 | EditPlanner — step plan | `creative_two_stage.py` (`plan_selected`), `asset_library/plan.py` (`system_prompt('five-fields')`) | Produces the five-field per-item intent for each step. |
 | PREditor | `prproducer/creative_resume_prediction.py`, `qwen35_vllm_eval_client.py`, `schemas/tool_schema_v3/` | Predicts one tool call per step; `creative_api_editor_client.py` runs an API model instead. |
 | ToolExecutor | `prproducer/creative_server_orchestrator.py`, `clip_track_state.py`, `creative_v3_l1_execution.py` | Applies calls, validates state invariants, writes per-step evidence. |
 | Observation | `toolkit/render_premiere_state_with_ffmpeg.py` + `renderer_*.py` | Renders the current state so the next prediction sees the actual composition. |
 | Data construction | `data_pipeline/prproj_reader/*` | `.prproj` → flatbuffer/JSON → reverse replay → forward training steps. |
+
+## Transitions
+
+Scene hand-offs follow the same three-way split as every other asset. **AssetCollector** plans one transition mask per cut as a node of the main sequence (`asset_class: mask`, `matte_target` = the incoming scene) and retrieves it with the mask timing review. **EditPlanner** writes the guidance for the mask and the scenes it reveals (timing, layering, Track Matte relation). **PREditor** predicts the tool calls and keyframes; ToolExecutor only validates their format (`toolkit`-independent checks in `prproducer/creative_model_layout_only.py`) and re-asks the model once if a keyframe column is malformed. No rule rewrites predicted animation.
+
+## Timing
+
+Scene lengths are planned, not budgeted by rule. **AssetCollector** writes `target_seconds` (3 to 4.5 s) on every scene sequence; consecutive scenes overlap by their hand-off mask, and the film totals about 11 s unless the request states a length. `film_timing` in `prproducer/creative_composite.py` only checks legality (3-4.5 s per scene, every overlap shorter than its scenes, at most 12 s in total) and falls back to equal scenes when the plan gives no durations. **EditPlanner** then writes each clip's temporal placement inside its scene, and **PREditor** predicts the clip start/end and source in/out.
 
 ## One episode
 

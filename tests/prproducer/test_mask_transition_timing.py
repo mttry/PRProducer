@@ -65,12 +65,11 @@ class MaskTimingTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             timing.mask_duration(1, .3, .5)
 
-    def test_finale_reading_floor_is_not_silently_shortened(self):
+    def test_scene_without_room_for_text_is_rejected(self):
         scene = {'sequence_id': 'end', 'scene_role': 'finale', 'assets': [
             {'asset_order': 1, 'type': 'text', 'text_content': 'Hello', 'composition_role': 'text'}]}
         with self.assertRaises(ValueError):
-            comp.scene_durations(scene, {'duration_seconds': 3.0, 'entrance_seconds': .6,
-                                         'exit_seconds': 0})
+            comp.scene_durations(scene, {'duration_seconds': 1.5, 'entrance_seconds': .6, 'exit_seconds': 0})
 
     def test_review_records_measurements_and_native_selection(self):
         decision = {'selected_index': 0, 'candidates': [

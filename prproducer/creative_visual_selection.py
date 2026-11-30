@@ -602,11 +602,8 @@ def select_visual_assets(plan, assets_dir, db, do_generate=False, context=None, 
                     f'Mac bridge unavailable; asset {item["asset_order"]} has pending stock downloads; '
                     'retrieval budget preserved')
             generation_round = 0
-            pending_mask_candidates = []
             if context.get('mask_timing_policy') and item.get('asset_class') == 'mask':
                 from prproducer.creative_mask_timing import CANDIDATE_LIMIT
-                if fulfillment.get('curated_mask_set'):
-                    pending_mask_candidates = candidates[CANDIDATE_LIMIT:]
                 candidates = candidates[:CANDIDATE_LIMIT]
             retrieval_round = 0
             prompt = item.get('prompt')
@@ -726,15 +723,6 @@ def select_visual_assets(plan, assets_dir, db, do_generate=False, context=None, 
                         'retrieval budget preserved')
                 if item.get('composition_role') == 'effect' or item.get('asset_class') in ('effect', 'mask'):
                     # Generation stays forbidden; review the next-ranked library matches instead.
-                    if fulfillment.get('curated_mask_set'):
-                        if pending_mask_candidates:
-                            candidates = pending_mask_candidates[:CANDIDATE_LIMIT]
-                            pending_mask_candidates = pending_mask_candidates[CANDIDATE_LIMIT:]
-                            retrieval_round += 1
-                            continue
-                        raise ValueError(
-                            'No acceptable member remains in curated dynamic mask suite '
-                            f"{fulfillment['curated_mask_set']!r}; cross-suite fallback is forbidden")
                     more = []
                     if fulfillment['mode'] == 'retrieve' and retrieval_round < EFFECT_RETRIEVAL_ROUNDS:
                         from asset_library.retrieve import search_local

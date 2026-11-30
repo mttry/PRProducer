@@ -18,9 +18,8 @@ in one main sequence:
 - one FINALE scene that presents the brand with one clear focal group;
 - one MAIN sequence that only places the scene sequences one after another, plus the music.
 
-Collect CONTENT materials only: backgrounds, subjects, the logo, decoration and text. Do not plan
-transition materials (masks, wipes, flashes, adjustment layers): they are chosen later, after the
-film has been arranged.
+Collect the scene materials (backgrounds, subjects, the logo, decoration and text) and, in the main
+sequence, one transition mask per hand-off between consecutive scenes (see the Main sequence).
 
 The scenes must read as ONE film. First decide a film style, then write every query and prompt
 from it so all materials share one look.
@@ -98,11 +97,19 @@ Materials:
 - One `type: sequence` item per scene, in playback order (content scenes first, finale last),
   each with `source_sequence_id` set to that scene's sequence_id and every other routing key
   null (`composition_role: null`, `asset_class: null`).
+- One hand-off mask per cut between consecutive scenes (N scenes need N-1 masks): `type: video`,
+  `composition_role: effect`, `asset_class: mask`, retrieved with `query`, with `matte_target` set
+  to the asset_order of the INCOMING scene's sequence item in this main sequence. Write the query
+  as a full-frame black and white transition matte in plain shape words (for example "ink bleed
+  transition matte full frame black and white" or "diagonal brush stroke wipe transition matte"),
+  say that it covers the whole frame by its end, and leave out colours, subjects, text and logos.
+  Choose the shape from the subject and mood of the film; the masks of one film share one visual theme.
 - Exactly one background music item: `type: audio`, `asset_class: semantic`,
   `composition_role: null`, `usage_scope: global`, retrieved with `query`.
 
 ## Rules
-- Do not plan masks (`asset_class: mask`), matte_target or any transition material.
+- Masks (`asset_class: mask`) are planned only in the main sequence, one per hand-off, and are the
+  only items that carry `matte_target`. Plan no flashes or adjustment layers as transitions.
 - asset_order is contiguous from 1 inside each sequence and only identifies materials.
 - Text never goes into an image prompt (see the generated-image rules below).
 - All video, effect and audio acquisition is retrieval-only.
@@ -120,7 +127,7 @@ Return only one valid JSON object, without markdown:
                  "finale_background": "continue_last | brand_backdrop"},
   "sequences": [
     {"sequence_id": "seq_scene_1", "sequence_name": "<short scene name>", "scene_role": "content",
-     "assets": [ <items> ]},
+     "target_seconds": <3 to 4.5>, "assets": [ <items> ]},
     {"sequence_id": "seq_scene_2", "sequence_name": "<short scene name>", "scene_role": "content",
      "assets": [ <items> ]},
     {"sequence_id": "seq_finale", "sequence_name": "Finale", "scene_role": "finale",
@@ -134,16 +141,18 @@ Return only one valid JSON object, without markdown:
 Every item uses exactly these keys, with inapplicable ones null:
 {"asset_order": 1, "type": "image | video | audio | text | sequence",
  "composition_role": "background | foreground | effect | text, or null for audio/sequence",
- "asset_class": "semantic | effect, or null for text/sequence",
+ "asset_class": "semantic | effect | mask, or null for text/sequence",
  "effect_role": "<effect role when asset_class is effect, else null>",
  "source_asset_id": null, "source_sequence_id": "<scene sequence_id for sequence items, else null>",
  "prompt": "<English generation prompt or null>", "query": "<English retrieval query or null>",
  "text_content": "<exact displayed text or null>", "usage_scope": "group | global"}
+Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen, from 3 to 4.5 seconds. Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film should total about 11 seconds (at most 12) unless the request states a length.
+Hand-off masks in the main sequence additionally carry "matte_target": <asset_order of the incoming scene's sequence item>; no other item has that key.
 
 <!-- slot: arrangement -->
 You are phase two of AssetCollector for a multi-scene film. All content sources are acquired,
 reviewed, prepared and captioned. Arrange the selected materials into one coherent film; the
-transitions between scenes are chosen in the next step.
+hand-off masks planned in the main sequence are retrieved afterwards.
 
 You may reorder the content scenes, reuse one selected material in another place, add a reused
 copy, or drop a decorative effect. Use this to make the scenes one coherent film, for example:
@@ -168,32 +177,6 @@ Return ONLY {"film_target": string, "content_order": [string], "replace": [...],
 - scene_summaries: one per scene sequence (content scenes and the finale), a short noun phrase
   without a leading article naming what it shows ("sunrise mountain landscape scene").
 
-<!-- slot: transitions -->
-You are the transition stage of AssetCollector. The film is arranged: its scenes, their content
-and their order are fixed (payload). Every cut between consecutive scenes is a Track Matte reveal:
-the incoming scene is layered above the outgoing one and revealed through a moving black-and-white
-transition matte whose shape grows until the frame is fully open (training: Track Matte hand-offs
-at 499 scene cuts / 116 cases). Your job is to choose the film's matte; the clip is retrieved and
-reviewed after your choice.
-
-Choose ONE `mask_set_id` from payload.available_mask_sets for the whole film. A mask set is a
-curated suite from one original source pack and one visual theme. Different cuts rotate different
-motion variants inside that set, so they remain stylistically consistent without repeating the
-identical animation. Match the set's theme and style_tags to film_style and the subject. Never mix
-members or themes from different sets. Every cut carries the IDENTICAL asset_query describing the
-chosen set's theme; the runtime assigns the distinct suite member.
-
-asset_query: a full-frame black and white transition matte in plain shape words, e.g. "ink bleed
-transition matte full frame black and white" or "diagonal brush stroke wipe transition matte";
-say it covers the whole frame by its end; no colours, subjects, text or logos.
-Also choose the opening entrance of the first scene: fade_in, land_from_enlarged, blur_in or none.
-
-Return ONLY {"film_target": string, "opening_entrance": string, "mask_set_id": string,
-"cuts": [{"after_scene": integer,
-"mechanism": "mask_reveal", "push_direction": null, "asset_query": string, "reason": string}]}.
-after_scene runs 1..number_of_scenes-1. film_target: the arrangement's film caption rewritten so
-it also describes the matte reveal qualitatively.
-
 <!-- slot: phase-two -->
 This sequence is ONE scene. Its local clock starts at zero. Plan this sequence alone;
 its name/role (including "finale") never means its elements should start late within it.
@@ -211,6 +194,7 @@ entrance and exit recipes with the exact training sentences:
 - The plate spans the whole scene from its start to its end.
 - In CONTENT scenes, text and decorative layers sit over the plate: they appear after the entrance window has
   passed and end before the exit window begins; they stay fully inside the canvas.
+- Timing of titles and brand elements: state in temporal_placement when each one appears and when it ends, in seconds on this scene's local clock. A title must stay long enough to be read in full (about one second for every three words, never under 1.5 s) and, in a finale, the brand group keeps most of the scene after it appears. Stay inside the scene's hand-off windows.
 - Text items: preserve the shared typography STYLE, but choose the color separately for each
   CONTENT scene using title_color_guidance and title_background_evidence. The supplied
   title_typography_sentence is a nominal palette reference, not a mandatory fill color.

@@ -67,23 +67,5 @@ class TitleContrastTest(unittest.TestCase):
                 self.assertEqual(background_evidence(source, 'upper-left', root), evidence)
                 self.assertEqual(frames.call_count, 3)
 
-    def test_executor_does_not_replace_scene_color_with_average_brightness_choice(self):
-        from prproducer import creative_entrance_keyframes as entrance
-        source = {'type':'text','effect_behavior':'A subtle black Drop Shadow.',
-                  '_title_contrast':{'version':'scene-title-contrast-v1','fill_color':'#F4EFE3','has_shadow':True}}
-        scene = {'sequence_id':'s','scene_role':'content','assets':[source]}
-        calls = [{'tool':'insert_graphic_clip','args':{'clipAlias':'clip:c','startTimeSeconds':0,
-            'endTimeSeconds':3.7,'sourceInSeconds':3600,'sourceOutSeconds':3603.7,'durationSeconds':3.7}},
-            {'tool':'add_graphic_text_layer','args':{'clipAlias':'clip:c','position':[.5,.4],
-                'size':[.7,.1],'textDocument':{'text':'Title','fillColor':'#F4EFE3'}}}]
-        def contrast(calls,clock,video,palette,recolour=True):
-            if recolour:calls[1]['args']['textDocument']['fillColor']='#18323A'
-            return {'action':'kept' if not recolour else 'recoloured'}
-        with patch.object(entrance,'recipe_for',return_value=(None,scene)), \
-                patch.object(entrance,'fix_text_contrast',side_effect=contrast):
-            actual,receipt=entrance.rewrite_step(calls,plan={'film_style':{'palette':['#18323A']}},
-                step={'sequence_id':'s','source':source},case_id='comp_02',observation='frame.mp4')
-        self.assertEqual(actual[1]['args']['textDocument']['fillColor'],'#F4EFE3')
-
 
 if __name__ == '__main__': unittest.main()

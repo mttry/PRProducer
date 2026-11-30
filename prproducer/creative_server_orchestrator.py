@@ -183,28 +183,25 @@ def apply_creative_calls(state, calls, sequence):
     return executed, skipped
 
 
-def apply_fixed_timing(calls, fixed):
-    """AssetCollector-fixed placement of a main-sequence clip (user-approved 10-27).
+TIMING_TOLERANCE_SECONDS = 0.15
 
-    The inserted clip's timeline/source range is set to the fixed budget; the model's own values
-    stay in tool_calls.original.json and in the returned changes. Track and effects are kept.
+
+def planned_timing_problems(calls, planned, tolerance=TIMING_TOLERANCE_SECONDS):
+    """Compare PREditor's predicted clip start/end with the times stated in the guidance.
+
+    Nothing is rewritten: a deviation is reported so the step can be re-predicted once.
     """
-    result, changes = copy.deepcopy(calls), []
-    duration = fixed['end_seconds'] - fixed['start_seconds']
-    for index, call in enumerate(result):
+    problems = []
+    for call in calls:
         if call.get('tool') != 'create_clip_from_project_item':
             continue
         args = call['args']
-        before = {k: args.get(k) for k in ('startTimeSeconds', 'endTimeSeconds', 'sourceInSeconds',
-                                            'sourceOutSeconds', 'originalSourceOutSeconds')}
-        args.update(startTimeSeconds=fixed['start_seconds'], endTimeSeconds=fixed['end_seconds'],
-                    sourceInSeconds=fixed['source_in_seconds'], sourceOutSeconds=fixed['source_out_seconds'])
-        if args.get('originalSourceInSeconds') is not None:
-            args['originalSourceOutSeconds'] = round(float(args['originalSourceInSeconds']) + duration, 4)
-        after = {k: args.get(k) for k in before}
-        if after != before:
-            changes.append({'call_index': index, 'before': before, 'after': after})
-    return result, changes
+        for key, wanted in (('startTimeSeconds', planned['start_seconds']),
+                            ('endTimeSeconds', planned['end_seconds'])):
+            value = args.get(key)
+            if not isinstance(value, (int, float)) or isinstance(value, bool) or abs(value - wanted) > tolerance:
+                problems.append(f'{key} {value!r} differs from the planned {wanted}s by more than {tolerance}s')
+    return problems
 
 
 def adjustment_source_clock(state, calls, new_aliases):
@@ -752,11 +749,12 @@ def run(args):
                 fixed_clip_bindings.update(bindings)
                 save(directory / 'fixed_tracks_compat.json', {
                     'rule': RULE, 'fixed': fixed, 'changes': track_changes})
+            timing_problems = []
             if item.get('_fixed_timing'):
-                calls, fixed_changes = apply_fixed_timing(calls, item['_fixed_timing'])
-                save(directory / 'fixed_timing_compat.json', {
-                    'rule': 'assetcollector_fixed_timing_v1', 'fixed': item['_fixed_timing'],
-                    'changes': fixed_changes})
+                timing_problems = planned_timing_problems(calls, item['_fixed_timing'])
+                save(directory / 'planned_timing_check.json', {
+                    'policy': 'planned-timing-validate-only-v1', 'planned': item['_fixed_timing'],
+                    'problems': timing_problems})
             if not frozen_raw_comparison:
                 calls, normalization_changes = normalize_insert_source_times(
                     calls, item['type'], source_paths.get((source.get('projectItemAlias') or '').split(':')[-1]))
@@ -768,60 +766,24 @@ def run(args):
                 save(directory / 'source_time_compat.json', {
                     'rule': 'model_source_interval_intersect_actual_media_interval',
                     'source_duration_seconds': duration, 'changes': changes})
-            if os.environ.get('CREATIVE_MODEL_PREDICTIONS_ONLY') == '1':
-                from prproducer.creative_entrance_keyframes import column_errors
-                from prproducer.creative_model_layout_only import validate_model_layout
-                from prproducer.creative_resume_prediction import row_digest
-                save(directory / 'tool_calls.model.json', model_layout_calls_before_bindings)
-                policy_receipt, column_problems = validate_model_layout(
-                    calls, model_layout_calls_before_bindings, column_errors)
-                save(directory / 'model_layout_policy.json', policy_receipt)
-                if column_problems:
-                    repair = directory / 'prediction_repair_request.json'
-                    if repair.is_file():
-                        raise ValueError(f'Keyframe columns still invalid after one repair: {column_problems[0]}')
-                    save(repair, {'input_sha256': row_digest(row), 'previous_content': content,
-                                  'error': column_problems[0], 'source': 'model-layout-only format validation'})
-                    raise ValueError(f'Keyframe columns invalid ({column_problems[0]}); repair request written')
-            elif os.environ.get('CREATIVE_ENTRANCE_KEYFRAMES') == 'rule':
-                # 11-03: entrance animation written by rule from the Editor's settled values; value
-                # sanity, finale hold and layout guards recorded in entrance_rule.json.
-                from prproducer.creative_entrance_keyframes import rewrite_step, column_errors
-                from prproducer.creative_resume_prediction import row_digest
-                save(directory / 'tool_calls.model.json', calls)
-                calls, entrance_receipt = rewrite_step(
-                    calls, plan=plan, step=step, case_id=args.case_id, prepared=prepared_assets.get(ordinal),
-                    observation=observations.get(step['sequence_id']), all_steps=steps,
-                    all_prepared=prepared_assets)
-                if plan.get('_handoffs'):
-                    # 11-05 v9: scene hand-offs beyond Track Matte (creative_transitions_v9.py).
-                    if plan.get('_handoff_mode') == 'model':
-                        # 11-05 v10: the Editor's keyframes are kept where they pass validation.
-                        from prproducer.creative_transitions_v10 import arbitrate
-                        calls, entrance_receipt['handoff'] = arbitrate(
-                            json.loads((directory / 'tool_calls.model.json').read_text()), calls, plan, step,
-                            prepared_assets.get(ordinal))
-                    else:
-                        from prproducer.creative_transitions_v9 import rewrite as handoff_rewrite
-                        calls, entrance_receipt['handoff'] = handoff_rewrite(calls, plan, step,
-                                                                             prepared_assets.get(ordinal))
-                save(directory / 'entrance_rule.json', entrance_receipt)
-                column_problems = column_errors(calls)
-                # 11-09: a mandatory call the Editor never emitted leaves an empty layer on the
-                # timeline. The rule already detects it, but the receipt error used to be ignored, so
-                # the film shipped with an invisible element: the v11 scene-2 titles of comp_01
-                # ("With Loved Ones") and comp_15 ("Feel the Beat") rendered blank, and comp_04 lost
-                # the finale logo placement. Route it through the same one-shot repair as the column
-                # check so the Editor re-predicts the step instead of the rule inventing a layout.
-                if not column_problems and entrance_receipt.get('error'):
-                    column_problems = [entrance_receipt['error']]
-                if column_problems:
-                    repair = directory / 'prediction_repair_request.json'
-                    if repair.is_file():
-                        raise ValueError(f'Keyframe columns still invalid after one repair: {column_problems[0]}')
-                    save(repair, {'input_sha256': row_digest(row), 'previous_content': content,
-                                  'error': column_problems[0], 'source': 'entrance-rule column check'})
-                    raise ValueError(f'Keyframe columns invalid ({column_problems[0]}); repair request written')
+            # PREditor's tool calls are executed as predicted. They are only validated (keyframe
+            # column format, model geometry preserved through task bindings); an invalid step gets
+            # one repair re-prediction instead of a rule-written replacement.
+            from prproducer.creative_entrance_keyframes import column_errors
+            from prproducer.creative_model_layout_only import validate_model_layout
+            from prproducer.creative_resume_prediction import row_digest
+            save(directory / 'tool_calls.model.json', model_layout_calls_before_bindings)
+            policy_receipt, column_problems = validate_model_layout(
+                calls, model_layout_calls_before_bindings, column_errors)
+            save(directory / 'model_layout_policy.json', policy_receipt)
+            column_problems = list(column_problems) + timing_problems
+            if column_problems:
+                repair = directory / 'prediction_repair_request.json'
+                if repair.is_file():
+                    raise ValueError(f'Keyframe columns still invalid after one repair: {column_problems[0]}')
+                save(repair, {'input_sha256': row_digest(row), 'previous_content': content,
+                              'error': column_problems[0], 'source': 'model-layout-only format validation'})
+                raise ValueError(f'Keyframe columns invalid ({column_problems[0]}); repair request written')
             if clip_track_contract:
                 from prproducer.clip_track_state import assert_exclusive_inserts
                 assert_exclusive_inserts(calls, current)

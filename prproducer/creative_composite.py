@@ -21,13 +21,11 @@ import subprocess
 from pathlib import Path
 
 from prproducer import creative_two_stage as stage
-from prproducer import creative_mask_sets as mask_sets
 from prproducer.creative_plan_adapter import adapt
 
 ROOT = Path(__file__).resolve().parents[1]
 RECIPES = json.loads((ROOT / 'asset_library/prompts/composite_handoff_recipes.json').read_text())
 STYLE_CATALOG = json.loads((ROOT / 'asset_library/prompts/text_style_catalog.json').read_text())['styles']
-MASK_SET_CATALOG = mask_sets.load_catalog()
 TITLE_REGIONS = {'lower-center': 'centered horizontally in the lower region',
                  'lower-left': 'in the lower-left region',
                  'upper-left': 'in the upper-left region',
@@ -110,9 +108,7 @@ FLASH_SECONDS = (0.6, 1.0)
 from prproducer.creative_mask_timing import OVERLAP_SECONDS as MASK_OVERLAP_SECONDS
 TARGET_FILM_SECONDS = 11.0
 MAX_FILM_SECONDS = 12.0
-READ_WORDS_PER_SECOND = 3.0
 MIN_TEXT_SECONDS = 1.5
-MIN_FINALE_SECONDS = 2.5
 save = stage.save
 
 
@@ -142,7 +138,7 @@ Output only the film_style and the composite inventory described at the top: sce
 plus the main sequence, routing metadata and acquisition query/prompt, or exact text_content for
 editable text. composition_role MUST be included. Do not output function, temporal_placement,
 spatial_layout, clip_relations, effect_behavior, timing, layout, track indices or keyframes.
-Do not plan masks or transition materials. Add no keys beyond the item schema above; sequences
+Plan the hand-off masks in the main sequence only. Add no keys beyond the item schema above, plus matte_target on masks; sequences
 carry sequence_id, sequence_name, scene_role and assets.
 ''')
 
@@ -220,11 +216,21 @@ def validate_composite_acquisition(plan, request):
         if orders != list(range(1, len(assets) + 1)):
             errors.append(f"{s['sequence_id']}: asset_order must be contiguous 1..N, got {orders}")
         for a in assets:
-            if set(a) != stage.ASSET_KEYS:
+            expected = (stage.ASSET_KEYS | {stage.MATTE_TARGET}
+                        if s.get('scene_role') == 'main' and a.get('asset_class') == 'mask' else stage.ASSET_KEYS)
+            if set(a) != expected:
                 errors.append(f"{s['sequence_id']} item {a.get('asset_order')}: keys must be exactly "
-                              f'{sorted(stage.ASSET_KEYS)}; differs by {sorted(set(a) ^ stage.ASSET_KEYS)}')
+                              f'{sorted(expected)}; differs by {sorted(set(a) ^ expected)}')
     if errors:
         return errors
+    scenes_with = [s for s in seqs if s['scene_role'] != 'main']
+    given = [s for s in scenes_with if 'target_seconds' in s]
+    if given and len(given) != len(scenes_with):
+        errors.append('Give target_seconds for every scene sequence or for none')
+    for s in given:
+        v = s['target_seconds']
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 3.0 <= v <= 4.5:
+            errors.append(f"{s['sequence_id']}: target_seconds must be a number from 3 to 4.5")
     scene_ids = {s['sequence_id']: s['scene_role'] for s in seqs if s['scene_role'] != 'main'}
     refs = [a.get('source_sequence_id') for a in main['assets'] if a.get('type') == 'sequence']
     if sorted(refs) != sorted(scene_ids):
@@ -239,10 +245,25 @@ def validate_composite_acquisition(plan, request):
         elif a.get('type') == 'audio':
             if a.get('asset_class') != 'semantic' or not a.get('query') or a.get('usage_scope') != 'global':
                 errors.append('Main music must be retrieved (query), asset_class semantic, usage_scope global')
+        elif a.get('asset_class') == 'mask':
+            query = a.get('query') or ''
+            if a.get('type') != 'video' or a.get('composition_role') != 'effect' or not query:
+                errors.append(f"Main mask {a.get('asset_order')} must be type video, composition_role effect, "
+                              'retrieved with a query')
+            elif BANNED_IN_TRANSITION.search(NEGATED.sub(' ', query)) or not MASK_WORDS.search(query):
+                errors.append(f"Main mask {a.get('asset_order')} query must describe a full-frame transition "
+                              f'matte or wipe without text or logos: {query!r}')
         else:
-            errors.append(f"Main may hold only scene sequences and one music item; got {a.get('type')}")
+            errors.append(f"Main may hold only scene sequences, hand-off masks and one music item; got {a.get('type')}")
     if sum(a.get('type') == 'audio' for a in main['assets']) != 1:
         errors.append('Plan exactly one music item, in the main sequence')
+    sequence_orders = [a['asset_order'] for a in main['assets'] if a.get('type') == 'sequence']
+    main_masks = [a for a in main['assets'] if a.get('asset_class') == 'mask']
+    mask_targets = sorted(a.get(stage.MATTE_TARGET) for a in main_masks
+                          if isinstance(a.get(stage.MATTE_TARGET), int) and not isinstance(a.get(stage.MATTE_TARGET), bool))
+    if len(main_masks) != len(sequence_orders) - 1 or mask_targets != sorted(sequence_orders[1:]):
+        errors.append(f'Plan exactly one hand-off mask per cut: matte_target must be the asset_order of each '
+                      f'scene after the first (scenes {sequence_orders}, mask targets {mask_targets})')
     mode = plan['film_style']['finale_background']
     last_plate_query = None
     if len(refs) == len(scene_ids) and len(refs) >= 2:
@@ -359,6 +380,11 @@ def apply_arrangement(plan, arrangement, prepared_by_item):
     main['assets'] = [ref_item[sid] for sid in order] + [a for a in main['assets'] if a['type'] != 'sequence']
     for i, item in enumerate(main['assets'], 1):
         item['asset_order'] = i
+    # Scenes may have been reordered: bind the k-th hand-off mask to the (k+1)-th scene placed.
+    placed = [a for a in main['assets'] if a['type'] == 'sequence']
+    masks = [a for a in main['assets'] if a.get('asset_class') == 'mask']
+    for k, mask in enumerate(masks):
+        mask[stage.MATTE_TARGET] = placed[k + 1]['asset_order']
     lookup = lambda ref: next(a for a in by_id[ref['sequence_id']]['assets'] if a['asset_order'] == ref['asset_order'])
     sources = {id(op): lookup(op['source']) for op in arrangement['replace'] + arrangement['add']}
     for op in arrangement['replace']:
@@ -396,114 +422,6 @@ def apply_arrangement(plan, arrangement, prepared_by_item):
 
 
 # -------------------------------------------------------------- transitions --
-
-def validate_transitions(value, n_scenes, mask_catalog=None):
-    mask_catalog = mask_catalog or MASK_SET_CATALOG
-    keys = {'film_target', 'opening_entrance', 'mask_set_id', 'cuts'}
-    if not isinstance(value, dict) or set(value) != keys:
-        return [f'Expected exactly the keys {sorted(keys)}']
-    errors = []
-    if not isinstance(value['film_target'], str) or len(value['film_target'].split()) < 40:
-        errors.append('film_target must be a detailed caption of the complete film')
-    if value['opening_entrance'] not in RECIPES['opening']:
-        errors.append(f"opening_entrance must be one of {RECIPES['opening']}")
-    known_sets = {row['set_id'] for row in mask_catalog['sets']}
-    if value.get('mask_set_id') not in known_sets:
-        errors.append(f"mask_set_id must be one of {sorted(known_sets)}")
-    cuts = value['cuts']
-    if not isinstance(cuts, list) or sorted(c.get('after_scene', -1) for c in cuts if isinstance(c, dict)) \
-            != list(range(1, n_scenes)):
-        return errors + [f'Give exactly one cut per hand-off, after_scene 1..{n_scenes - 1}']
-    for c in cuts:
-        if set(c) != {'after_scene', 'mechanism', 'push_direction', 'asset_query', 'reason'}:
-            errors.append('Each cut has exactly after_scene, mechanism, push_direction, asset_query, reason')
-            continue
-        m = c['mechanism']
-        if m not in CUT_MECHANISMS:
-            errors.append(f"Cut {c['after_scene']}: every cut is a Track Matte reveal; mechanism must be "
-                          f'one of {CUT_MECHANISMS}')
-            continue
-        if (m == 'push') != (c['push_direction'] in RECIPES['push_opposite']):
-            errors.append(f"push needs push_direction in {sorted(RECIPES['push_opposite'])}; other mechanisms use null")
-        asset = MECHANISMS[m]['asset']
-        query = c['asset_query']
-        if asset in ('flash', 'mask'):
-            if not isinstance(query, str) or BANNED_IN_TRANSITION.search(NEGATED.sub(' ', query)):
-                errors.append(f"Cut {c['after_scene']}: {m} needs an asset_query without text or logos")
-            elif asset == 'flash' and not FLASH_WORDS.search(query):
-                errors.append(f"Cut {c['after_scene']}: a light_flash query names a light leak, flare or flash")
-            elif asset == 'mask' and not MASK_WORDS.search(query):
-                errors.append(f"Cut {c['after_scene']}: a mask_reveal query names a transition matte or wipe")
-        elif query is not None:
-            errors.append(f"Cut {c['after_scene']}: {m} needs no asset; asset_query must be null")
-    valid = [c for c in cuts if isinstance(c, dict) and c.get('mechanism') in MECHANISMS]
-    # One semantic matte suite for the whole film.  The suite provides distinct
-    # motion variants from the same source pack and visual theme.
-    if len({c.get('asset_query') for c in valid if MECHANISMS[c['mechanism']]['asset'] == 'mask'}) > 1:
-        errors.append('Every cut uses the SAME mask-set theme: give every cut the identical asset_query')
-    if len({c['mechanism'] for c in valid}) > 2:
-        errors.append('Use at most two different mechanisms in one film')
-    if sum(c['mechanism'] in ('whip', 'mirror_flash') for c in valid) > 1:
-        errors.append('At most one whip or mirror_flash in the film')
-    return errors
-
-
-def transition_payload(plan, arrangement, prepared_by_item):
-    scenes = scenes_of(plan)
-    summary = {s['sequence_id']: s['summary'] for s in arrangement['scene_summaries']}
-    rows = []
-    for i, scene in enumerate(scenes, 1):
-        plate = next(a for a in scene['assets'] if a.get('composition_role') == 'background')
-        rows.append({'scene': i, 'sequence_id': scene['sequence_id'], 'scene_role': scene['scene_role'],
-                     'summary': summary[scene['sequence_id']],
-                     'plate_caption': (prepared_by_item.get(id(plate), {}).get('caption') or '')[:900],
-                     'texts': [a.get('text_content') for a in scene['assets'] if a['type'] == 'text']})
-    return {'film_style': plan['film_style'], 'film_target': arrangement['film_target'], 'scenes': rows,
-            'available_mask_sets': mask_sets.set_options(MASK_SET_CATALOG)}
-
-
-def transition_items(plan, transitions, mask_catalog=None):
-    """Main-sequence items the chosen transitions need, in insertion order after the scenes.
-
-    Masks carry matte_target = the incoming scene's asset_order (scenes keep 1..N at the front of the
-    main sequence); the adapter then inserts each mask straight after its consumer, as training does.
-    """
-    mask_catalog = mask_catalog or MASK_SET_CATALOG
-    ordered = sorted(transitions['cuts'], key=lambda c: c['after_scene'])
-    allocated = mask_sets.allocate_members(
-        mask_catalog, transitions['mask_set_id'],
-        sum(MECHANISMS[cut['mechanism']]['asset'] == 'mask' for cut in ordered))
-    mask_members = iter(allocated)
-    suite_members = mask_sets.members_of(mask_catalog, transitions['mask_set_id'])
-    reserved = [member['sha256'] for member in allocated]
-    items = []
-    for cut in ordered:
-        asset = MECHANISMS[cut['mechanism']]['asset']
-        if asset is None:
-            continue
-        item = {k: None for k in stage.ASSET_KEYS}
-        item.update(usage_scope='group', _cut=cut['after_scene'])
-        if asset == 'mask':
-            member = next(mask_members)
-            variant = '' if mask_catalog.get('technical_inventory') else f"variant {member['name']} "
-            item.update(type='video', composition_role='effect', asset_class='mask',
-                         query=(f"{member['theme']} transition matte {variant}"
-                                'full frame black and white quick short reveal'))
-            item['_mask_set_id'] = member['set_id']
-            item['_mask_member_sha256'] = member['sha256']
-            item['_mask_member'] = member
-            item['_mask_suite_members'] = copy.deepcopy(suite_members)
-            item['_mask_reserved_sha256'] = reserved
-            item[stage.MATTE_TARGET] = cut['after_scene'] + 1
-            item['_handoff'] = True
-        elif asset == 'flash':
-            item.update(type='video', composition_role='effect', asset_class='effect', effect_role='transition',
-                        query=cut['asset_query'])
-        else:
-            item.update(type='generated', generated_kind='adjustment_layer', recipe=asset.split(':', 1)[1])
-        items.append(item)
-    return items
-
 
 def resolve_required_masks(transitions, fallbacks):
     """Keep the planned matte; missing material must not become a dissolve."""
@@ -571,7 +489,6 @@ def acquire_transition_items(plan, items, request, out, db, context, width, heig
     note = ('This clip is a scene-to-scene transition. A matte must be full-frame black and white footage '
             'whose shape grows to fill the frame and ends fully open, with a clear, characterful shape; a flash '
             'must be a short bright light leak or lens flare on black, no text or shapes.')
-    used_mask_sha256 = set()
     for item in [i for i in items if i['type'] == 'video']:
         cut = item['_cut']
         work = out / 'transition_assets' / f'cut{cut}'
@@ -581,9 +498,6 @@ def acquire_transition_items(plan, items, request, out, db, context, width, heig
                  'sequences': [{'sequence_id': main['sequence_id'], 'sequence_name': f'Transition {cut}',
                                 'assets': [item]}]}
         try:
-            if item.get('_mask_member') and not item.get('_fulfillment'):
-                same_suite = mask_sets.candidates_for_cut(item, used_mask_sha256)
-                mask_sets.seed_suite_candidates(item, db, same_suite)
             if not item.get('_fulfillment'):
                 planner.fulfill(shell, db=str(db), do_generate=False, gen_dir=str(work / 'assets'),
                                 **({'top_k': 8} if item['asset_class'] == 'mask' else {}))
@@ -601,14 +515,11 @@ def acquire_transition_items(plan, items, request, out, db, context, width, heig
             value = result[0]
             value['duration_seconds'] = media_seconds(value['path'])
             if item['asset_class'] == 'mask':
-                selected_sha = (item.get('_fulfillment') or {}).get('result', {}).get('sha256')
                 history = json.loads((work / 'asset_selection.json').read_text())
                 report = next(e['decision']['mask_timing'] for e in reversed(history)
                               if e['decision'].get('mask_timing'))
                 save(work / 'mask_timing.json', report)
                 value = finish_handoff_mask(item, value, work, report)
-                if selected_sha:
-                    used_mask_sha256.add(selected_sha)
             prepared[id(item)] = value
         except Exception as exc:  # record failure; the caller enforces the transition policy
             fallbacks[cut] = f'{type(exc).__name__}: {exc}'[:500]
@@ -642,25 +553,34 @@ def cut_overlap(cut, prepared_item=None):
     return HANDOFF_SECONDS
 
 
-def film_timing(scene_ids, overlaps=None, explicit_seconds=None):
-    """Fixed timing budget: equal scenes; consecutive scenes overlap by their cut's window.
+def film_timing(scene_ids, overlaps=None, explicit_seconds=None, scene_seconds=None):
+    """Scene lengths come from the plan (scene_seconds, one per scene, written by AssetCollector).
 
-    Without a requested duration the film aims at TARGET_FILM_SECONDS (3 scenes with 0.5 s cuts -> 4 s
-    scenes, 11.0 s). A requested duration is split the same way; it must stay within 12 s and give
-    3-4.5 s scenes.
+    Without them the film falls back to equal scenes (TARGET_FILM_SECONDS, or the requested
+    duration). This function only checks legality: 3-4.5 s per scene, every overlap shorter than
+    the scenes it joins, and a film no longer than MAX_FILM_SECONDS.
     """
     n = len(scene_ids)
     overlaps = list(overlaps) if overlaps is not None else [HANDOFF_SECONDS] * (n - 1)
-    if explicit_seconds is None:
-        length = min(4.5, max(3.0, round((TARGET_FILM_SECONDS + sum(overlaps)) / n, 3)))
+    if scene_seconds is not None:
+        if len(scene_seconds) != n:
+            raise ValueError(f'Plan gives {len(scene_seconds)} scene durations for {n} scenes')
+        lengths = [round(float(x), 3) for x in scene_seconds]
+    elif explicit_seconds is None:
+        lengths = [min(4.5, max(3.0, round((TARGET_FILM_SECONDS + sum(overlaps)) / n, 3)))] * n
     else:
         if not 0 < explicit_seconds <= MAX_FILM_SECONDS:
             raise ValueError(f'Requested duration {explicit_seconds}s exceeds {MAX_FILM_SECONDS}s')
-        length = round((explicit_seconds + sum(overlaps)) / n, 3)
-        if not 3.0 <= length <= 4.5:
-            raise ValueError(f'Requested duration {explicit_seconds}s gives {length}s scenes, outside 3-4.5 s')
+        lengths = [round((explicit_seconds + sum(overlaps)) / n, 3)] * n
+    for value in lengths:
+        if not 3.0 <= value <= 4.5:
+            raise ValueError(f'Scene length {value}s is outside 3-4.5 s')
+    for index, overlap in enumerate(overlaps):
+        if overlap >= min(lengths[index], lengths[index + 1]):
+            raise ValueError(f'Overlap {overlap}s at cut {index + 1} is not shorter than its scenes')
     scenes, start = [], 0.0
     for index, sid in enumerate(scene_ids):
+        length = lengths[index]
         scenes.append({'sequence_id': sid, 'duration_seconds': length,
                        'main_start_seconds': round(start, 3), 'main_end_seconds': round(start + length, 3),
                        'entrance_seconds': overlaps[index - 1] if index else HANDOFF_SECONDS,
@@ -673,26 +593,24 @@ def film_timing(scene_ids, overlaps=None, explicit_seconds=None):
     return {'film_seconds': total, 'handoff_seconds': HANDOFF_SECONDS, 'overlaps': overlaps, 'scenes': scenes}
 
 
-def reading_seconds(text):
-    return max(MIN_TEXT_SECONDS, round(len((text or '').split()) / READ_WORDS_PER_SECOND, 2))
-
-
 def scene_durations(scene, timing):
-    """{asset_order: {min, max}} insertion lengths for one scene from the fixed budget."""
+    """{asset_order: {min, max}} insertion lengths for one scene: legality bounds only.
+
+    How long a title or logo stays is decided by EditPlanner's guidance and predicted by PREditor.
+    The bounds only reject clearly unusable values: nothing shorter than MIN_TEXT_SECONDS, nothing
+    outside the scene's hand-off-free window, and a background must span the whole scene.
+    """
     length = timing['duration_seconds']
     window = round(length - timing['entrance_seconds'] - timing['exit_seconds'] - 0.2, 3)
-    finale = scene['scene_role'] == 'finale'
     bounds = {}
     for item in scene['assets']:
         if item.get('composition_role') == 'background':
             bounds[item['asset_order']] = {'min': length, 'max': length}
         elif item['type'] == 'text' or item.get('composition_role') == 'foreground':
-            need = max(reading_seconds(item.get('text_content')) if item['type'] == 'text' else MIN_TEXT_SECONDS,
-                       MIN_FINALE_SECONDS if finale else 0)
-            if need > window:
-                raise ValueError(f"{scene['sequence_id']} item {item['asset_order']} needs {need}s but the "
-                                 f'scene leaves {window}s')
-            bounds[item['asset_order']] = {'min': need, 'max': window}
+            if MIN_TEXT_SECONDS > window:
+                raise ValueError(f"{scene['sequence_id']} item {item['asset_order']}: the scene leaves only "
+                                 f'{window}s between its hand-offs')
+            bounds[item['asset_order']] = {'min': MIN_TEXT_SECONDS, 'max': window}
         else:
             bounds[item['asset_order']] = {'min': 1.0, 'max': length}
     return bounds
@@ -733,26 +651,11 @@ EXTERNAL = re.compile(r'(?<!-)\b(?:previous|next|following|preceding|other|first
                       r'\bmain sequence\b', re.I)  # (?<!-): "four-second scene" is a duration
 
 
-def finale_zones(style, scheme=None):
-    """11-08: the art director's own placement sentences; FINALE_ZONES only as the fallback."""
-    if scheme:
-        from prproducer.creative_style_director import finale_zones as directed
-        zones = directed(scheme)
-        if zones:
-            return zones
+def finale_zones(style):
     return dict(FINALE_ZONES)
 
 
-def scene_title_region(scheme, scenes, scene, style):
-    """Per-scene region from the director; the film-wide film_style.title_region as fallback."""
-    if scheme:
-        from prproducer.creative_style_director import title_regions
-        content = [s['sequence_id'] for s in scenes if s.get('scene_role') == 'content']
-        regions = title_regions(scheme)
-        if scene['sequence_id'] in content:
-            index = content.index(scene['sequence_id'])
-            if index < len(regions) and regions[index] in TITLE_REGIONS:
-                return regions[index]
+def scene_title_region(scenes, scene, style):
     return style['title_region']
 
 
@@ -846,15 +749,17 @@ def main_plan(plan, transitions, timing, summaries, items, prepared_by_item):
         name, t = summary[sid], by_scene[sid]
         prev_name = summary[scenes[i - 1]['source_sequence_id']] if i else None
         next_name = summary[scenes[i + 1]['source_sequence_id']] if i < n - 1 else None
+        start_s, end_s = t['main_start_seconds'], t['main_end_seconds']
+        span = f' It starts at {start_s:g} s and ends at {end_s:g} s on the sequence timeline.'
         if i == 0:
             timing_text = (f'Placed at the start of the sequence timeline; its final portion overlaps the '
-                           f'start of the {next_name}.')
+                           f'start of the {next_name}.' + span)
         elif i < n - 1:
             timing_text = (f'Starts during the final portion of the {prev_name}, overlapping it, and its own '
-                           f'final portion overlaps the start of the {next_name}.')
+                           f'final portion overlaps the start of the {next_name}.' + span)
         else:
             timing_text = (f'Starts during the final portion of the {prev_name}, overlapping it, and runs to '
-                           f'the end of the sequence.')
+                           f'the end of the sequence.' + span)
         # When the previous scene was itself revealed by a matte, that matte sits right above it; name it,
         # so the incoming scene goes above both (training wording: "Layered above both the underlying scene
         # clip and the mask clip"). Without it the Editor may reuse the matte's track (comp_06, 10-28),
@@ -894,7 +799,9 @@ def main_plan(plan, transitions, timing, summaries, items, prepared_by_item):
                                                f'ends before the {summary[b]} concludes, '
                                                if value['duration_seconds'] < by_scene[b]['duration_seconds']
                                                else 'runs for its full duration, ')
-                                           + f'overlapping the end of the {summary[a]}.',
+                                           + f'overlapping the end of the {summary[a]}. '
+                                           f'It starts at {start:g} s and ends at {round(start + seconds, 3):g} s '
+                                           'on the sequence timeline.',
                         spatial_layout='The matte fills the canvas and is centered within the frame boundaries; '
                                        'its placement and extent remain static while its shape grows across the frame.',
                         clip_relations=f'Layered above the {summary[b]} clip. Acts as the {kind} matte source that '
@@ -1080,6 +987,27 @@ def scene_payload(scene, prepared_by_item):
             'sequence_name': scene['sequence_name'], 'assets': rows}
 
 
+def planned_transitions(plan, arrangement):
+    """Hand-off masks planned by AssetCollector in the main sequence -> (transitions, items).
+
+    The k-th mask reveals the (k+1)-th scene. Masks are retrieved here, after arrangement, with the
+    mask timing review; no separate transition planning stage and no fixed mask suite is involved.
+    """
+    main = main_of(plan)
+    masks = [a for a in main['assets'] if a.get('asset_class') == 'mask']
+    n_scenes = len([a for a in main['assets'] if a['type'] == 'sequence'])
+    if len(masks) != n_scenes - 1:
+        raise ValueError(f'{n_scenes} scenes need {n_scenes - 1} planned hand-off masks; got {len(masks)}')
+    cuts = []
+    for k, item in enumerate(masks, 1):
+        item.pop('_fulfillment', None)   # clear the deferral marker so the transition stage retrieves it
+        item.update(usage_scope='group', _cut=k, _handoff=True)
+        cuts.append({'after_scene': k, 'mechanism': 'mask_reveal', 'push_direction': None,
+                     'asset_query': item.get('query'), 'reason': 'planned by AssetCollector'})
+    transitions = {'film_target': arrangement['film_target'], 'opening_entrance': 'none', 'cuts': cuts}
+    return transitions, masks
+
+
 def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, prepare_only=False,
             prepared_checkpoint=None):
     """Acquire, prepare and plan one composite case; stop at Editor-ready files."""
@@ -1120,13 +1048,19 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
         elif (out / 'retrieved_acquisition_plan.json').exists():
             plan = json.loads((out / 'retrieved_acquisition_plan.json').read_text())
         else:
-            acquire = plan
+            # Hand-off masks planned in the main sequence are retrieved later by the transition
+            # stage (with the mask timing review), not by this pass.
+            skips = [a for a in main_of(plan)['assets'] if a.get('asset_class') == 'mask']
+            for a in skips:
+                a['_fulfillment'] = {'mode': 'deferred_mask'}
             if style['finale_background'] == 'continue_last':
                 # The finale reuses the last content plate (copied after arrangement); acquire nothing for it.
                 skip = finale_background_item(plan)
                 skip['_fulfillment'] = {'mode': 'continue_last'}
-                acquire = {**plan, 'sequences': [{**s, 'assets': [a for a in s['assets'] if a is not skip]}
-                                                 for s in plan['sequences']]}
+                skips.append(skip)
+            acquire = {**plan, 'sequences': [{**s, 'assets': [a for a in s['assets']
+                                                              if not any(a is k for k in skips)]}
+                                             for s in plan['sequences']]}
             planner.fulfill(acquire, db=str(db), do_generate=False, gen_dir=str(out / 'assets'),
                             image_model='gemini-2.5-flash-image-preview')
             save(out / 'retrieved_acquisition_plan.json', plan)
@@ -1156,7 +1090,7 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
         from prproducer.creative_prepared_checkpoint import load_checkpoint
         plan, prepared, audio = load_checkpoint(prepared_checkpoint, query)
     steps = [s for s in adapt(plan)
-             if (s['source'].get('_fulfillment') or {}).get('mode') != 'continue_last']
+             if (s['source'].get('_fulfillment') or {}).get('mode') not in ('continue_last', 'deferred_mask')]
     if prepared_checkpoint is None:
         prepared, audio = prepare_assets(steps, out, out / 'assets', resume=True, output_size=(width, height))
     else:
@@ -1216,22 +1150,12 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
     # 11-11: use acquisition style and native planning without a separate art director.
     # Cached metadata must not reactivate directed typography/layout downstream.
     plan.pop('_style_scheme', None)
-    scheme = None
 
-    # 5. Transition stage: one mechanism per cut, chosen on the arranged film.
-    path = out / 'transitions.json'
-    if path.exists():
-        transitions = json.loads(path.read_text())
-    else:
-        transitions = stage.structured_call(module()['transitions'], transition_payload(plan, arrangement, prepared_by_item),
-                                            out / 'stage2b_calls', lambda v: validate_transitions(v, len(scenes)))
-        save(path, transitions)
-    errors = validate_transitions(transitions, len(scenes))
-    if errors:
-        raise ValueError(str(errors))
+    # 5. Hand-off masks were planned by AssetCollector in the main sequence; read them from the plan.
+    transitions, items = planned_transitions(plan, arrangement)
+    save(out / 'transitions.json', transitions)
 
     # 6. Required dynamic mattes: fail instead of silently changing the cut.
-    items = transition_items(plan, transitions)
     from prproducer.creative_transition_resume import (run_completed_transition_stage,
                                                           transition_policy)
     transition_prepared, fallbacks = run_completed_transition_stage(
@@ -1246,7 +1170,9 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
     overlaps = [cut_overlap(c, prepared_by_item.get(id(by_cut[c['after_scene']])) if c['after_scene'] in by_cut else None)
                 for c in sorted(resolved['cuts'], key=lambda c: c['after_scene'])]
     explicit = (request.get('project') or {}).get('target_duration_sec')
-    timing = film_timing([s['sequence_id'] for s in scenes], overlaps, explicit)
+    planned = [s.get('target_seconds') for s in scenes]
+    timing = film_timing([s['sequence_id'] for s in scenes], overlaps, explicit,
+                         planned if all(x is not None for x in planned) else None)
     save(out / 'timing.json', timing)
     scene_timing = {t['sequence_id']: t for t in timing['scenes']}
     scene_requests = {}
@@ -1301,7 +1227,7 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                                   'title_typography_sentence': title_sentence,
                                   'brand_typography_sentence': brand_sentence,
                                   'title_region_phrase': TITLE_REGIONS[scene_title_region(
-                                      scheme, scenes, scene, style)],
+                                      scenes, scene, style)],
                                   'title_extent_phrase': TITLE_EXTENT,
                                   'effect_family': style['effect_family']},
                    'scene_timing': dict(scene_timing[scene['sequence_id']]),
@@ -1314,7 +1240,7 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                 prepared_by_item[id(plate)]['path'], style['title_region'],
                 out/'scenes'/scene['sequence_id'])
         if scene['scene_role'] == 'finale':
-            zones = finale_zones(style, scheme)
+            zones = finale_zones(style)
             foregrounds = [a for a in scene['assets'] if a.get('composition_role') == 'foreground']
             texts = [a for a in scene['assets'] if a['type'] == 'text']
             context['finale_background'] = style['finale_background']
@@ -1324,17 +1250,7 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
         scene_dir = out / 'scenes' / scene['sequence_id']
         base_check = scene_validator(scene, handoffs, style, plate['asset_order'],
                                      title_contrast=context.get('title_background_evidence'))
-        from prproducer import creative_entrances as entrances_mod
-        entrances = (entrances_mod.scene_entrances(scene, case_id, scheme)
-                     if entrances_mod.enabled() else [])
-        if entrances:
-            context['element_entrances'] = [{'asset_order': e['asset_order'], 'element': e['element'],
-                                             'field': e['field'], 'sentence': e['sentence']} for e in entrances]
-            context['element_entrance_rule'] = (
-                'Each listed element enters with its own animated entrance: copy its sentence verbatim into '
-                'the named field (after any required placement sentence), and do not describe that element '
-                'as static.')
-        check = (lambda rows, _b=base_check, _e=entrances: _b(rows) + entrances_mod.validate_entrances(_e, rows))
+        check = base_check
         cached = scene_dir / 'semantic_plan.json'
         if cached.exists():
             # Re-runs reuse a scene plan that still passes this scene's checks.

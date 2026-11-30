@@ -19,6 +19,9 @@ STYLE = {'look': 'warm golden-hour live action', 'palette': ['#1F3A4D', '#E8C28A
          'effect_family': 'soft warm light leaks', 'finale_background': 'continue_last'}
 
 
+INK = 'ink bleed transition matte full frame black and white'
+
+
 def inventory(mode='continue_last'):
     s1 = [item(1, 'video', 'background', 'semantic', query='mountain sunrise'),
           item(2, 'text', 'text', text_content='Into the wild'),
@@ -32,7 +35,9 @@ def inventory(mode='continue_last'):
     main = [item(1, 'sequence', source_sequence_id='seq_scene_1'),
             item(2, 'sequence', source_sequence_id='seq_scene_2'),
             item(3, 'sequence', source_sequence_id='seq_finale'),
-            item(4, 'audio', None, 'semantic', query='uplifting acoustic', usage_scope='global')]
+            item(4, 'video', 'effect', 'mask', query=INK, matte_target=2),
+            item(5, 'video', 'effect', 'mask', query=INK, matte_target=3),
+            item(6, 'audio', None, 'semantic', query='uplifting acoustic', usage_scope='global')]
     style = dict(STYLE, finale_background=mode)
     return {'case_id': 'comp_02', 'final_sequence_id': 'seq_main', 'film_style': style,
             'sequences': [
@@ -68,12 +73,6 @@ def transitions(*cuts, opening='fade_in', mask_set='spray_paint_grunge'):
 
 
 class CompositeTest(unittest.TestCase):
-    def test_dynamic_matte_policy_rejects_other_cut_mechanisms(self):
-        self.assertEqual(comp.CUT_MECHANISMS, ('mask_reveal',))
-        for mechanism in ('crossfade', 'push', 'blur_dissolve', 'light_flash', 'zoom_through'):
-            value = transitions((mechanism, None, None), (mechanism, None, None))
-            self.assertTrue(comp.validate_transitions(value, 3), mechanism)
-
     def test_dynamic_matte_policy_does_not_silently_downgrade(self):
         value = transitions(('mask_reveal', None, 'ink bleed transition matte'),
                             ('mask_reveal', None, 'ink bleed transition matte'))
@@ -130,8 +129,33 @@ class CompositeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             comp.film_timing(['a', 'b', 'c'], None, 13.0)
         finale = comp.scene_durations(inventory()['sequences'][2], t['scenes'][2])
-        self.assertEqual(finale[2]['min'], comp.MIN_FINALE_SECONDS)
+        self.assertEqual(finale[2], {'min': comp.MIN_TEXT_SECONDS, 'max': round(4.267 - 0.6 - 0.0 - 0.2, 3)})
         self.assertEqual(finale[1], {'min': 4.267, 'max': 4.267})
+
+    def test_film_timing_uses_planned_scene_seconds(self):
+        t = comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [3.5, 3.5, 4.5])
+        self.assertEqual([s['duration_seconds'] for s in t['scenes']], [3.5, 3.5, 4.5])
+        self.assertEqual([(s['main_start_seconds'], s['main_end_seconds']) for s in t['scenes']],
+                         [(0.0, 3.5), (2.9, 6.4), (5.8, 10.3)])
+        self.assertEqual(t['film_seconds'], 10.3)
+        with self.assertRaises(ValueError):
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [2.5, 4.0, 4.0])   # scene too short
+        with self.assertRaises(ValueError):
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [4.5, 4.5, 4.5])   # film longer than 12 s
+        with self.assertRaises(ValueError):
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [4.0, 4.0])        # wrong number of scenes
+
+    def test_acquisition_target_seconds_validated(self):
+        plan = inventory()
+        scenes = [s for s in plan['sequences'] if s['scene_role'] != 'main']
+        for s, v in zip(scenes, (3.5, 4.0, 4.5)):
+            s['target_seconds'] = v
+        self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
+        del scenes[0]['target_seconds']
+        self.assertTrue(any('every scene sequence or for none' in e
+                            for e in comp.validate_composite_acquisition(plan, REQUEST)))
+        scenes[0]['target_seconds'] = 6
+        self.assertTrue(any('3 to 4.5' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
 
     def test_arrangement_layer_order(self):
         plan = inventory()
@@ -146,63 +170,55 @@ class CompositeTest(unittest.TestCase):
                                     'source': {'sequence_id': 'seq_scene_2', 'asset_order': 1}}])
         self.assertTrue(any('finale background is fixed' in e for e in comp.validate_arrangement(bad, inventory())))
 
-    def test_transition_validation(self):
-        ink = 'ink bleed transition matte full frame black and white, no text, no logos'
-        ok = transitions(('mask_reveal', None, ink), ('mask_reveal', None, ink))
-        self.assertEqual(comp.validate_transitions(ok, 3), [])
-        # Every cut is a Track Matte reveal now.
-        self.assertTrue(comp.validate_transitions(transitions(('push', 'left', None), ('mask_reveal', None, ink)), 3))
-        self.assertTrue(comp.validate_transitions(transitions(('mask_reveal', None, 'logo text reveal'),
-                                                              ('mask_reveal', None, ink)), 3))
-        self.assertTrue(comp.validate_transitions(transitions(('crossfade', None, None)), 3))
-        # One matte for the whole film: different shapes per cut are rejected.
-        mixed = transitions(('mask_reveal', None, ink), ('mask_reveal', None, 'circle iris burst transition matte'))
-        self.assertTrue(any('SAME mask-set theme' in e for e in comp.validate_transitions(mixed, 3)))
+    def test_main_hand_off_masks_validated(self):
+        self.assertEqual(comp.validate_composite_acquisition(inventory(), REQUEST), [])
+        bad = inventory()
+        masks = [a for a in comp.main_of(bad)['assets'] if a.get('asset_class') == 'mask']
+        masks[0]['matte_target'] = 3
+        self.assertTrue(any('hand-off mask per cut' in e for e in comp.validate_composite_acquisition(bad, REQUEST)))
+        bad = inventory()
+        masks = [a for a in comp.main_of(bad)['assets'] if a.get('asset_class') == 'mask']
+        masks[1]['query'] = 'logo text reveal'
+        self.assertTrue(any('transition matte' in e for e in comp.validate_composite_acquisition(bad, REQUEST)))
 
-    def test_transition_items_and_handoffs(self):
+    def test_planned_masks_rebind_after_reorder_and_handoffs(self):
         plan = inventory()
-        tr = transitions(('mask_reveal', None, 'brush stroke wipe transition matte full frame black and white'),
-                         ('whip', None, None))
-        items = comp.transition_items(plan, tr)
-        self.assertEqual([(i['type'], i['asset_class'], i.get(stage.MATTE_TARGET), i['_cut']) for i in items],
-                         [('video', 'mask', 2, 1), ('generated', None, None, 2)])
-        self.assertEqual(items[1]['recipe'], 'offset_whip')
+        comp.apply_arrangement(plan, arrangement(), {id(a): {} for s in plan['sequences'] for a in s['assets']})
+        tr, items = comp.planned_transitions(plan, arrangement())
+        orders = [a['asset_order'] for a in comp.main_of(plan)['assets'] if a['type'] == 'sequence']
+        self.assertEqual([i[stage.MATTE_TARGET] for i in items], orders[1:])
+        self.assertEqual([i['_cut'] for i in items], [1, 2])
+        self.assertEqual([c['mechanism'] for c in tr['cuts']], ['mask_reveal'] * 2)
+        self.assertEqual(comp.scene_handoffs(tr, 1, 3), {'entrance': [], 'exit': []})
         self.assertEqual(comp.scene_handoffs(tr, 2, 3)['entrance'], [])   # the matte is the entrance
-        self.assertEqual([s['recipe'] for s in comp.scene_handoffs(tr, 3, 3)['entrance']], ['fade_in'])
-        push = comp.scene_handoffs(transitions(('push', 'left', None), ('crossfade', None, None)), 1, 3)
-        self.assertEqual([s['recipe'] for s in push['exit']], ['slide_out_left'])
 
-    def test_main_plan_with_mask_and_whip(self):
+    def test_main_plan_with_masks(self):
         plan = inventory()
         comp.apply_arrangement(plan, arrangement(content_order=['seq_scene_1', 'seq_scene_2'], replace=[], add=[]),
                                {id(a): {} for s in plan['sequences'] for a in s['assets']})
-        tr = transitions(('mask_reveal', None, 'ink bleed transition matte full frame black and white'),
-                         ('whip', None, None))
-        items = comp.transition_items(plan, tr)
-        items[0]['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': False}}}
-        prepared = {id(items[0]): {'duration_seconds': 1.0, 'reveal_end_rel': .5}}
-        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 0.5])
+        tr, items = comp.planned_transitions(plan, arrangement())
+        prepared = {}
+        for it in items:
+            it['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': False}}}
+            prepared[id(it)] = {'duration_seconds': 1.0, 'reveal_end_rel': .5}
+        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 1.0])
         summaries = {s['sequence_id']: s['summary'] for s in arrangement()['scene_summaries']}
         main = comp.main_of(plan)
-        main['assets'] = [a for a in main['assets'] if a['type'] == 'sequence'] + \
-                         [a for a in main['assets'] if a['type'] == 'audio']
+        main['assets'] = [a for a in main['assets'] if a['type'] in ('sequence', 'audio')]
         comp.main_plan(plan, tr, timing, summaries, items, prepared)
         types = [(a['type'], a.get('asset_class')) for a in main['assets']]
-        self.assertEqual(types, [('sequence', None)] * 3 + [('video', 'mask'), ('generated', None), ('audio', 'semantic')])
+        self.assertEqual(types, [('sequence', None)] * 3 + [('video', 'mask')] * 2 + [('audio', 'semantic')])
         mask = main['assets'][3]
         self.assertEqual(mask[stage.MATTE_TARGET], 2)
         start = timing['scenes'][1]['main_start_seconds']
         self.assertEqual(mask['_fixed_timing'], {'start_seconds': start, 'end_seconds': round(start + 1.0, 3),
                                                  'source_in_seconds': 0.0, 'source_out_seconds': 1.0})
         self.assertIn('luma matte', main['assets'][1]['clip_relations'])
-        # Scene 2 follows a plain opening: no earlier matte to clear.
         self.assertTrue(main['assets'][1]['clip_relations'].startswith('Layered above the '))
-        self.assertNotIn('mask clip that revealed it', main['assets'][1]['clip_relations'])
         main_steps = [s['source']['type'] + ':' + str(s['source'].get('asset_class')) for s in comp.adapt(plan)
                       if s['sequence_id'] == 'seq_main']
-        # The adapter inserts the mask straight after its consumer (scene 2), as training does.
         self.assertEqual(main_steps, ['sequence:None', 'sequence:None', 'video:mask', 'sequence:None',
-                                      'generated:None', 'audio:semantic'])
+                                      'video:mask', 'audio:semantic'])
 
     def test_scene_after_a_matte_reveal_goes_above_that_matte(self):
         plan = inventory()
@@ -210,7 +226,7 @@ class CompositeTest(unittest.TestCase):
                                {id(a): {} for s in plan['sequences'] for a in s['assets']})
         ink = 'ink bleed transition matte full frame black and white'
         tr = transitions(('mask_reveal', None, ink), ('mask_reveal', None, ink))
-        items = comp.transition_items(plan, tr)
+        tr, items = comp.planned_transitions(plan, arrangement())
         prepared = {}
         for it in items:
             it['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': True}}}
@@ -288,16 +304,19 @@ class CompositeTest(unittest.TestCase):
                 if spec:
                     self.assertTrue(re.search(spec['check'], spec['sentence'], re.I), name)
 
-    def test_orchestrator_fixed_timing(self):
+    def test_orchestrator_checks_planned_timing_without_rewriting(self):
         calls = [{'tool': 'create_clip_from_project_item', 'args': {
-                    'startTimeSeconds': 2.17, 'endTimeSeconds': 4.0, 'sourceInSeconds': 0, 'sourceOutSeconds': 4.0,
-                    'originalSourceInSeconds': 3600, 'originalSourceOutSeconds': 3604}},
+                    'startTimeSeconds': 3.5, 'endTimeSeconds': 7.5, 'sourceInSeconds': 0, 'sourceOutSeconds': 4.0}},
                  {'tool': 'set_clip_opacity', 'args': {'opacity': 100}}]
-        fixed = {'start_seconds': 3.5, 'end_seconds': 7.5, 'source_in_seconds': 0.0, 'source_out_seconds': 4.0}
-        result, changes = orch.apply_fixed_timing(calls, fixed)
-        self.assertEqual((result[0]['args']['startTimeSeconds'], result[0]['args']['endTimeSeconds']), (3.5, 7.5))
-        self.assertEqual(calls[0]['args']['startTimeSeconds'], 2.17)
-        self.assertEqual(len(changes), 1)
+        planned = {'start_seconds': 3.5, 'end_seconds': 7.5, 'source_in_seconds': 0.0, 'source_out_seconds': 4.0}
+        self.assertEqual(orch.planned_timing_problems(calls, planned), [])
+        calls[0]['args']['startTimeSeconds'] = 3.6      # inside the 0.15 s tolerance
+        self.assertEqual(orch.planned_timing_problems(calls, planned), [])
+        calls[0]['args']['endTimeSeconds'] = 6.0        # clearly off the plan
+        problems = orch.planned_timing_problems(calls, planned)
+        self.assertEqual(len(problems), 1)
+        self.assertIn('endTimeSeconds', problems[0])
+        self.assertEqual(calls[0]['args']['endTimeSeconds'], 6.0)   # predictions are never modified
 
     def test_prepare_only_stops_before_arrangement_and_preserves_editor_files(self):
         import json
