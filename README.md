@@ -79,18 +79,31 @@ step-level tool-call supervision for PREditor.
 
 VLM and human evaluation of video creation from 200 user instructions. All scores range from 1 to 9.
 
+**VLM evaluation**
+
 | Method | Timing ↑ | Layout ↑ | Visual Richness ↑ | Transition ↑ | Realism ↑ | Avg. ↑ |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Ours + DS Editor | 5.42 / 6.07 | 6.06 / 4.14 | 5.81 / 4.69 | 4.89 / 2.98 | 7.18 / 7.29 | 5.87 / 5.03 |
-| Qwen-MM-Edit | 7.95 / 7.24 | 8.19 / 6.42 | 7.42 / 6.25 | 5.84 / 5.78 | 7.81 / 7.41 | 7.44 / 6.62 |
-| MoneyPrinterTurbo | 3.44 / 1.73 | 6.13 / 2.26 | 4.48 / 1.32 | 4.70 / 4.13 | 6.82 / 5.83 | 5.11 / 3.05 |
-| VideoAgent | 7.82 / 6.83 | 8.00 / 5.91 | 5.87 / 5.48 | 5.51 / 5.48 | 7.55 / 7.30 | 6.95 / 6.20 |
-| Wan3.0 | 8.01 / 7.26 | 8.14 / 6.59 | 7.15 / 7.03 | 6.06 / 5.95 | 6.03 / 5.77 | 7.08 / 6.52 |
-| MiniMax H3 | 7.59 / 6.72 | 7.47 / 6.33 | 6.66 / 6.17 | 6.07 / 5.89 | 6.85 / 5.76 | 6.93 / 6.17 |
-| **PRProducer (Ours)** | **8.16 / 7.42** | **8.23 / 7.14** | **7.74 / 7.42** | **7.69 / 7.78** | **7.85 / 7.65** | **7.94 / 7.48** |
+| Ours + DS Editor | 5.42 | 6.06 | 5.81 | 4.89 | 7.18 | 5.87 |
+| Qwen-MM-Edit | 7.95 | 8.19 | 7.42 | 5.84 | 7.81 | 7.44 |
+| MoneyPrinterTurbo | 3.44 | 6.13 | 4.48 | 4.70 | 6.82 | 5.11 |
+| VideoAgent | 7.82 | 8.00 | 5.87 | 5.51 | 7.55 | 6.95 |
+| Wan3.0 | 8.01 | 8.14 | 7.15 | 6.06 | 6.03 | 7.08 |
+| MiniMax H3 | 7.59 | 7.47 | 6.66 | 6.07 | 6.85 | 6.93 |
+| **PRProducer (Ours)** | **8.16** | **8.23** | **7.74** | **7.69** | **7.85** | **7.94** |
 
-Each cell reports VLM / Human scores. *Ours + DS Editor* uses the same assets and guidance as
-PRProducer, with DeepSeek-V4.1-Flash in place of PREditor.
+**Human evaluation**
+
+| Method | Timing ↑ | Layout ↑ | Visual Richness ↑ | Transition ↑ | Realism ↑ | Avg. ↑ |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Ours + DS Editor | 6.07 | 4.14 | 4.69 | 2.98 | 7.29 | 5.03 |
+| Qwen-MM-Edit | 7.24 | 6.42 | 6.25 | 5.78 | 7.41 | 6.62 |
+| MoneyPrinterTurbo | 1.73 | 2.26 | 1.32 | 4.13 | 5.83 | 3.05 |
+| VideoAgent | 6.83 | 5.91 | 5.48 | 5.48 | 7.30 | 6.20 |
+| Wan3.0 | 7.26 | 6.59 | 7.03 | 5.95 | 5.77 | 6.52 |
+| MiniMax H3 | 6.72 | 6.33 | 6.17 | 5.89 | 5.76 | 6.17 |
+| **PRProducer (Ours)** | **7.42** | **7.14** | **7.42** | **7.78** | **7.65** | **7.48** |
+
+*Ours + DS Editor* uses the same assets and guidance as PRProducer, with DeepSeek-V4.1-Flash in place of PREditor.
 
 <div align="center">
   <a href="./assets/creation_showcase.jpg">
