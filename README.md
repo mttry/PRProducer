@@ -1,144 +1,273 @@
-# PRProducer
+<div align="center">
+  <h2>PRProducer: Automated Video Creation with a Human-Like Creative Workflow</h2>
+  <p>
+    <a href="#"><img src="https://img.shields.io/badge/arXiv-coming%20soon-b31b1b.svg?logo=arxiv&logoColor=white" alt="arXiv"/></a>
+    <a href="#"><img src="https://img.shields.io/badge/Project-coming%20soon-blue.svg?logo=googlechrome&logoColor=white" alt="Project"/></a>
+    <a href="#"><img src="https://img.shields.io/badge/PREditor-coming%20soon-yellow.svg?logo=huggingface&logoColor=white" alt="Model"/></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green.svg" alt="License"/></a>
+  </p>
+  <p>
+    Tingshu Mou<sup>1,2,*</sup>, Jiayu Li<sup>1,*</sup>, Xincheng Shuai<sup>1</sup>, Wei Cheng<sup>2</sup>,
+    Yixiao Fang<sup>2,&dagger;</sup>, Xianfang Zeng<sup>2</sup>,<br>
+    Yuchen Zhang<sup>3</sup>, Yiying Yang<sup>1</sup>, Tiehua Zhang<sup>4</sup>,
+    Gang Yu<sup>2,&Dagger;</sup>, Xingjun Ma<sup>1,&Dagger;</sup>
+  </p>
+  <p>
+    <sup>1</sup>Fudan University &nbsp; <sup>2</sup>StepFun &nbsp;
+    <sup>3</sup>Shanghai Jiao Tong University &nbsp; <sup>4</sup>Tongji University<br>
+    <sub><sup>*</sup>Equal contribution &nbsp; <sup>&dagger;</sup>Project lead &nbsp; <sup>&Dagger;</sup>Corresponding authors</sub>
+  </p>
+</div>
 
-Reference implementation of **PRProducer: Automated Video Creation with a Human-Like Creative Workflow**.
+<div align="center">
+  <a href="./assets/teaser.jpg">
+    <img src="./assets/teaser.jpg" alt="PRProducer teaser" width="800">
+  </a>
+</div>
 
-**Project page:** coming soon · **Paper (arXiv):** coming soon · **PREditor weights:** coming soon
+**PRProducer** turns a short user instruction into an editable Adobe Premiere Pro project
+(`.prproj`) by following the workflow of a professional editor. It consists of four components:
 
-Links will be added here when the project page, preprint, and model download are available.
+- **AssetCollector**: extracts visual concepts from the instruction, plans a nested sequence
+  hierarchy, retrieves or generates the required assets, and captions them.
+- **EditPlanner**: writes guidance for every asset in a sequence, covering its function, temporal
+  placement, spatial layout, clip relations, and effect behavior.
+- **PREditor**: a Qwen3.5-9B model fine-tuned on CreativePR that predicts the next tool call from
+  the current asset, its guidance, the sequence metadata, and the rendered composition.
+- **ToolExecutor**: executes the tool call on the project state, validates it, and re-renders the
+  composition for the next step.
 
-PRProducer turns a short user instruction into an editable Adobe Premiere Pro project (`.prproj`)
-by following the workflow of a professional editor: it collects and organises footage into a
-nested sequence hierarchy, plans each step against the current composition, predicts the next
-editing operation, and executes it on a real project state.
+## News
 
-```
-instruction ──► AssetCollector ──► EditPlanner ──► PREditor ──► ToolExecutor ──► .prproj + preview.mp4
-                 (acquire,          (guidance +     (fine-tuned     (apply tool call,
-                  caption,           step plan)      tool-call       re-render state)
-                  organise)                         model)
-```
+- **2026-11**: Code for inference, data construction, training, and evaluation is released.
+  PREditor weights, the paper, and the project page will follow.
 
-| Component | Where | What it does |
-|---|---|---|
-| **AssetCollector** | [`asset_library/`](asset_library/) | Parses the instruction, searches a local asset catalog and stock APIs, generates missing visuals, captions media, and organises everything into a nested sequence hierarchy. |
-| **EditPlanner** | [`asset_library/plan.py`](asset_library/plan.py), [`prproducer/creative_composite.py`](prproducer/creative_composite.py), [`prproducer/creative_two_stage.py`](prproducer/creative_two_stage.py) | Two-stage planning: per-sequence guidance plus a step-level edit plan over the sequence–track–clip hierarchy. |
-| **PREditor** | [`prproducer/creative_resume_prediction.py`](prproducer/creative_resume_prediction.py), [`prproducer/qwen35_vllm_eval_client.py`](prproducer/qwen35_vllm_eval_client.py) | A fine-tuned Qwen3.5-9B that predicts the next tool call from the current state, media captions and guidance. |
-| **ToolExecutor** | [`prproducer/creative_server_orchestrator.py`](prproducer/creative_server_orchestrator.py), [`toolkit/render_premiere_state_with_ffmpeg.py`](toolkit/render_premiere_state_with_ffmpeg.py) | Executes tool calls on the project state, validates the result, and renders the state with FFmpeg for observation. |
+## Method
 
-The dataset pipeline used to construct **CreativePR** lives in
-[`data_pipeline/prproj_reader/`](data_pipeline/prproj_reader/):
-it reads `.prproj` files, replays them backwards into per-step editing operations, and exports
-SFT data for PREditor.
+<div align="center">
+  <a href="./assets/method.jpg">
+    <img src="./assets/method.jpg" alt="PRProducer pipeline" width="800">
+  </a>
+</div>
 
-## Repository layout
+<p align="center"><em>Overview of PRProducer.</em></p>
 
-```
-prproducer/            runtime: orchestration, planning glue, editor client, tool execution
-asset_library/         AssetCollector: retrieval, catalog, generation, matting, prompts
-semantic_case_annotation/  media captioning used by the data pipeline
-toolkit/               shared modules: tool-call codecs, geometry, renderer, prompt state
-data_pipeline/         CreativePR construction (.prproj parsing, reverse replay, dataset export)
-schemas/tool_schema_v3/  the 46-tool schema and system prompt used by PREditor
-eval/                  evaluation protocols and scorers (creation + composition)
-tests/                 unit tests
-configs/               environment template
-```
+PRProducer composes the project bottom-up along the sequence hierarchy. Before a sequence is
+composed, EditPlanner produces guidance for all of its inputs. PREditor and ToolExecutor then
+insert the inputs one by one; after each insertion the composition is re-rendered, so the next
+prediction sees the actual result. A finished sequence becomes an input of its parent, and the
+process repeats until the root sequence is complete.
 
-Module names in this repository are grouped by role; the paper's figure labels map onto them
-one-to-one (see [`docs/architecture.md`](docs/architecture.md)).
+## CreativePR
 
-## Quick start
+**CreativePR** contains 10,504 professional Premiere Pro projects. The 10,493 projects with
+available metadata contain 653,489 sequences and 2,074,176 clip instances. Each project is
+replayed backwards into an ordered trace of editing operations, which is converted into
+step-level tool-call supervision for PREditor.
+
+<div align="center">
+  <a href="./assets/data_distribution.png">
+    <img src="./assets/data_distribution.png" alt="CreativePR distribution" width="800">
+  </a>
+</div>
+
+<p align="center"><em>Distribution of CreativePR.</em></p>
+
+## Results
+
+### Video Creation
+
+VLM and human evaluation of video creation from 200 user instructions. All scores range from 1 to 9.
+
+| Method | Timing ↑ | Layout ↑ | Visual Richness ↑ | Transition ↑ | Realism ↑ | Avg. ↑ |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Ours + DS Editor | 5.42 / 6.07 | 6.06 / 4.14 | 5.81 / 4.69 | 4.89 / 2.98 | 7.18 / 7.29 | 5.87 / 5.03 |
+| Qwen-MM-Edit | 7.95 / 7.24 | 8.19 / 6.42 | 7.42 / 6.25 | 5.84 / 5.78 | 7.81 / 7.41 | 7.44 / 6.62 |
+| MoneyPrinterTurbo | 3.44 / 1.73 | 6.13 / 2.26 | 4.48 / 1.32 | 4.70 / 4.13 | 6.82 / 5.83 | 5.11 / 3.05 |
+| VideoAgent | 7.82 / 6.83 | 8.00 / 5.91 | 5.87 / 5.48 | 5.51 / 5.48 | 7.55 / 7.30 | 6.95 / 6.20 |
+| Wan3.0 | 8.01 / 7.26 | 8.14 / 6.59 | 7.15 / 7.03 | 6.06 / 5.95 | 6.03 / 5.77 | 7.08 / 6.52 |
+| MiniMax H3 | 7.59 / 6.72 | 7.47 / 6.33 | 6.66 / 6.17 | 6.07 / 5.89 | 6.85 / 5.76 | 6.93 / 6.17 |
+| **PRProducer (Ours)** | **8.16 / 7.42** | **8.23 / 7.14** | **7.74 / 7.42** | **7.69 / 7.78** | **7.85 / 7.65** | **7.94 / 7.48** |
+
+Each cell reports VLM / Human scores. *Ours + DS Editor* uses the same assets and guidance as
+PRProducer, with DeepSeek-V4.1-Flash in place of PREditor.
+
+<div align="center">
+  <a href="./assets/creation_showcase.jpg">
+    <img src="./assets/creation_showcase.jpg" alt="Video creation showcase" width="800">
+  </a>
+</div>
+
+### Video Composition on CreativePR
+
+Composition with given assets and guidance, scored against the ground-truth project state.
+All scores range from 0 to 1.
+
+| Method | Timing ↑ | Layout ↑ | Effect ↑ | Relation ↑ | Avg. ↑ |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Ours + DS Editor | 0.7589 | 0.3718 | 0.1987 | 0.4410 | 0.4426 |
+| Qwen-MM-Edit | 0.4081 | 0.4229 | 0.0997 | 0.2673 | 0.2995 |
+| **PRProducer (Ours)** | **0.8507** | **0.7224** | **0.6135** | **0.8238** | **0.7526** |
+
+<div align="center">
+  <a href="./assets/composition_showcase.jpg">
+    <img src="./assets/composition_showcase.jpg" alt="Video composition showcase" width="600">
+  </a>
+</div>
+
+<p align="center"><em>From top to bottom: intro and logo reveal, lower third, title, transition, and slideshow.</em></p>
+
+## Installation
 
 ```bash
-python -m pip install -r requirements.txt
-cp configs/env.example configs/env.local && $EDITOR configs/env.local   # paths, endpoints, keys
-set -a && source configs/env.local && set +a
-
-# 1. Asset catalog (needs your own licensed media library; see docs/data.md)
-python asset_library/build_catalog_v2.py --help
-
-# 2. Plan and prepare one case (AssetCollector + EditPlanner)
-python -m prproducer.cli plan \
-    --query "A 12-second wedding announcement with warm typography and soft transitions." \
-    --case-id demo_01 --output-dir runs/demo_01 --width 1920 --height 1080 --fps 24
-
-# 3. Serve the fine-tuned PREditor, then execute the plan (ToolExecutor)
-bash scripts/serve_editor.sh /path/to/preeditor-checkpoint
-python -m prproducer.cli render --plan runs/demo_01 --case-id demo_01 \
-    --output-dir runs/demo_01/render --width 1920 --height 1080 --fps 24
+git clone https://github.com/mttry/PRProducer.git
+cd PRProducer
+conda create -n prproducer python=3.10 -y
+conda activate prproducer
+pip install -r requirements.txt
 ```
 
-`render` writes `run_manifest.json`, the per-step inputs/predictions/renders, and
-`final_video` (an FFmpeg render of the final project state). Opening the state in Premiere Pro
-requires the UXP helpers in `data_pipeline/prproj_reader/`.
+FFmpeg must be available on `PATH`. Fonts are not bundled; download open-licence families with:
 
-Models are interchangeable: any OpenAI-compatible endpoint can serve the planning LLM
-(`PRPRODUCER_LLM_BASE_URL`), the captioning VLM (`PRPRODUCER_CAPTION_BASE_URL`) and PREditor
-(`PRPRODUCER_EDITOR_BASE_URL`). Setting `CREATIVE_EDITOR_MODEL` makes the orchestrator use an
-API model instead of the local vLLM server — this is the "API editor" variant used in the
-ablation.
+```bash
+python scripts/fetch_fonts.py
+```
 
-## What is released
+Copy the environment template and fill in data paths, model endpoints, and API keys:
 
-The release scope is **code and the PREditor model weights**, nothing else.
-This repository contains the code; the separately hosted model download link is coming soon.
+```bash
+cp configs/env.example configs/env.local && $EDITOR configs/env.local
+set -a && source configs/env.local && set +a
+```
 
-* **Included:** runtime, planning glue, tool schema, prompts, renderer, data-construction
-  code, evaluation code, tests, and the fine-tuned PREditor checkpoint (hosted separately).
-* **Not included:** the CreativePR dataset and any of its media, annotations, statistics or
-  derived index files; the original template projects; stock footage; fonts; third-party
-  rubric/protocol text.
+Any OpenAI-compatible endpoint can serve the planning LLM (`PRPRODUCER_LLM_BASE_URL`), the
+captioning VLM (`PRPRODUCER_CAPTION_BASE_URL`), and PREditor (`PRPRODUCER_EDITOR_BASE_URL`).
 
-The pipeline code expects your own licensed material: [`docs/data.md`](docs/data.md) describes
-the directory layout and how to build cases from your own projects,
-[`docs/training.md`](docs/training.md) lists the SFT configuration used for the paper.
+## Quick Start
+
+**1. Asset catalog.** AssetCollector searches a local catalog first and falls back to
+Pexels / Pixabay (`PEXELS_API_KEY`, `PIXABAY_API_KEY`) and generation. Build a catalog from your
+own licensed media library:
+
+```bash
+python asset_library/build_catalog_v2.py --help
+```
+
+**2. Plan and prepare one case** (AssetCollector + EditPlanner):
+
+```bash
+python -m prproducer.cli plan \
+  --query "A 12-second wedding announcement with warm typography and soft transitions." \
+  --case-id demo_01 --output-dir runs/demo_01 --width 1920 --height 1080 --fps 24
+```
+
+**3. Serve PREditor and compose the project** (PREditor + ToolExecutor):
+
+```bash
+bash scripts/serve_editor.sh /path/to/preditor-checkpoint
+python -m prproducer.cli render --plan runs/demo_01 --case-id demo_01 \
+  --output-dir runs/demo_01/render --width 1920 --height 1080 --fps 24
+```
+
+`render` writes `run_manifest.json`, the per-step inputs, predictions and renders, and
+`final_video`, an FFmpeg render of the final project state. Every step is checkpointed, so an
+interrupted run can be resumed with `--resume`. Setting `CREATIVE_EDITOR_MODEL` replaces PREditor
+with an API model (the *Ours + DS Editor* setting above). Opening the result in Premiere Pro
+requires the UXP helpers in [`data_pipeline/prproj_reader/`](data_pipeline/prproj_reader/).
+
+## Training
+
+PREditor is Qwen3.5-9B fine-tuned with LoRA (rank 8, alpha 32) using
+[ms-swift](https://github.com/modelscope/ms-swift) for one epoch (6,830 steps, global batch 64).
+
+Build the training data from your own Premiere Pro projects:
+
+```bash
+python data_pipeline/prproj_reader/prproj_to_json.py --help                      # .prproj -> JSON
+python data_pipeline/prproj_reader/json_to_tool_calls.py --help                  # reverse replay
+python data_pipeline/prproj_reader/tool_calls_to_forward_training_steps.py --help
+python toolkit/export_ms_swift_qwen_omni_dataset.py --help                       # SFT rows
+```
+
+Then launch SFT:
+
+```bash
+pip install -r requirements-train.txt
+swift sft \
+  --model Qwen/Qwen3.5-9B --tuner_type lora --lora_rank 8 --lora_alpha 32 --lora_dropout 0.05 \
+  --dataset /path/to/train.ms_swift.jsonl \
+  --num_train_epochs 1 --per_device_train_batch_size 1 --learning_rate 1e-4 \
+  --lr_scheduler_type cosine --max_length 11000 --bf16 true --gradient_checkpointing true \
+  --attn_impl sdpa --deepspeed zero2.json --output_dir outputs/preditor-sft
+```
+
+See [`docs/data.md`](docs/data.md) and [`docs/training.md`](docs/training.md) for the data layout
+and the full configuration.
 
 ## Evaluation
 
-[`eval/creation/`](eval/creation/) contains the blind five-axis VLM scoring protocol for the
-video-creation benchmark, and [`eval/composition/`](eval/composition/) the object-level
-composition scorers (Timing, Layout, Effect, Relation) used for the CreativePR comparison and
-ablation tables. Both directories document the exact prompts, schemas and aggregation.
+- [`eval/creation/`](eval/creation/): blind five-axis VLM scoring of finished videos
+  (Timing, Layout, Visual Richness, Transition, Realism; 36 sampled frames per video).
+- [`eval/composition/`](eval/composition/): state-level composition metrics on CreativePR
+  (Timing, Layout, Effect, Relation), including the ablation runners.
+
+See [`eval/README.md`](eval/README.md) for the protocols and aggregation.
 
 ## Tests
 
 ```bash
-python -m pip install -r requirements.txt && python -m pytest -q tests
+python -m pytest -q tests
 ```
 
-Tests that need Linux font paths, timecode-capable FFmpeg or the evaluation dataset are
-skipped with a reason (`tests/environment_skips.txt`). The suite runs 463 tests on a clean
-macOS environment; install `requirements-train.txt` for the training-stack tests.
+Tests that need Linux font paths, timecode-capable FFmpeg, or the evaluation data are skipped
+with a reason (`tests/environment_skips.txt`).
 
-## License and third-party assets
+## Repository Structure
 
-Released under the **Apache License 2.0** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+```text
+PRProducer/
+├── asset_library/             # AssetCollector: planning, retrieval, generation, matting
+├── prproducer/                # EditPlanner, PREditor client, ToolExecutor, CLI
+├── toolkit/                   # tool-call codecs, geometry, FFmpeg renderer, prompt state
+├── semantic_case_annotation/  # media captioning
+├── data_pipeline/             # CreativePR construction (.prproj parsing, reverse replay)
+├── schemas/tool_schema_v3/    # 46-tool schema and PREditor system prompt
+├── eval/                      # video creation and composition evaluation
+├── configs/                   # environment template
+├── scripts/                   # font download, PREditor serving
+├── docs/                      # architecture, data, training, third-party inventory
+├── tests/
+└── assets/                    # README figures
+```
 
-No third-party source code is vendored. Every dependency is installed by the user through a
-package manager or invoked as an external program; the complete inventory — component,
-version, license, how it is pulled in, and known security issues — is in
-[`docs/third-party-inventory.md`](docs/third-party-inventory.md)
-(machine-readable copy: [`docs/third-party-inventory.csv`](docs/third-party-inventory.csv)).
+The paper's components map onto these modules as described in
+[`docs/architecture.md`](docs/architecture.md).
 
-Two items deserve attention when redistributing anything built on top of this repository:
+## Data and Checkpoints
 
-* **FFmpeg** is invoked as a command-line tool, not linked. Distributing an FFmpeg binary
-  built with GPL components (e.g. libx264) adds GPL-2.0 obligations.
-* **Fonts** are not bundled: `scripts/fetch_fonts.py` downloads open-licence Google Fonts
-  families (SIL OFL 1.1) and records the source URL and checksum, and the renderer falls back
-  to system fonts otherwise.
-
-Adobe Premiere Pro, Adobe Media Encoder and the Adobe UXP Developer Tool are trademarks of
-Adobe Inc. This project generates project files and scripts them through Adobe's public APIs;
-it does not redistribute Adobe software.
+| Resource | Status | Link |
+| --- | --- | --- |
+| Code | Released | this repository |
+| PREditor checkpoint (SFT, checkpoint-6830) | Coming soon | — |
+| CreativePR | Not released | built from licensed projects and media; see [`docs/data.md`](docs/data.md) |
 
 ## Citation
 
 ```bibtex
-@misc{prproducer2026,
-  title     = {PRProducer: Automated Video Creation with a Human-Like Creative Workflow},
-  year      = {2026}
+@misc{mou2026prproducer,
+  title  = {PRProducer: Automated Video Creation with a Human-Like Creative Workflow},
+  author = {Mou, Tingshu and Li, Jiayu and Shuai, Xincheng and Cheng, Wei and Fang, Yixiao and
+            Zeng, Xianfang and Zhang, Yuchen and Yang, Yiying and Zhang, Tiehua and Yu, Gang and
+            Ma, Xingjun},
+  year   = {2026},
+  note   = {Preprint}
 }
 ```
 
-Full citation details will be added when the preprint is available.
+## License
+
+This project is released under the [Apache License 2.0](LICENSE). Third-party dependencies and
+their licenses are listed in [`docs/third-party-inventory.md`](docs/third-party-inventory.md).
+FFmpeg is invoked as an external program; distributing an FFmpeg build with GPL components adds
+GPL obligations. Adobe Premiere Pro is a trademark of Adobe Inc.; this project does not
+redistribute Adobe software.
