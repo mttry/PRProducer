@@ -115,7 +115,7 @@ class Qwen35VllmEvalClient:
             body = error.read(3000).decode("utf-8", errors="replace")
             raise RuntimeError(f"vLLM HTTP {error.code}: {body}") from error
 
-    def infer_row(self, row: dict, max_tokens: int) -> tuple[str, str | None, int | None]:
+    def infer_row(self, row: dict, max_tokens: int, temperature: float = 0.0) -> tuple[str, str | None, int | None]:
         from swift.template.base import MaxLengthError
 
         self.last_reasoning = ""
@@ -124,7 +124,7 @@ class Qwen35VllmEvalClient:
             payload = {
                 "model": self.model,
                 "messages": messages,
-                "temperature": 0,
+                "temperature": temperature,
                 "max_tokens": max_tokens,
             }
             # Legacy checkpoint-19300 was trained with CoT inside the answer

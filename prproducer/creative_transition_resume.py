@@ -48,16 +48,14 @@ def _files(paths):
 def transition_policy(root):
     """Bind reuse to the actual code, prompt resources, models and preparation mode."""
     root = Path(root)
+    # Only the code that selects, reviews and prepares transition material: editing planner,
+    # orchestrator or prompt changes downstream must not force the masks to be re-reviewed.
     names = [
         'prproducer/creative_transition_resume.py',
-        'prproducer/creative_composite.py',
-        'prproducer/creative_two_stage.py',
-        'prproducer/creative_plan_adapter.py',
         'prproducer/creative_mask_timing.py',
         'prproducer/creative_full_mask.py',
         'prproducer/creative_visual_selection.py',
         'prproducer/creative_asset_grounding.py',
-        'prproducer/creative_server_orchestrator.py',
         'prproducer/creative_caption_input.py',
         'prproducer/creative_caption_resume.py',
         'prproducer/creative_audio_caption_gemini.py',

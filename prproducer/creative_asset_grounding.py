@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def ask(system, payload, media=None, diagnostic_dir=None, json_retry=None):
+def ask(system, payload, media=None, diagnostic_dir=None, json_retry=None, max_tokens=12000):
     sys.path.insert(0, str(ROOT / 'asset_library'))
     import plan as planner
     import requests
@@ -34,7 +34,7 @@ def ask(system, payload, media=None, diagnostic_dir=None, json_retry=None):
                 'Correct JSON syntax; do not relax acceptance or invent evidence.')},
         ])
     model = (os.environ.get('CREATIVE_REVIEW_MODEL') or planner.DEFAULT_MODEL) if media else planner.DEFAULT_MODEL
-    body = {'model': model, 'max_tokens': 12000, 'messages': messages}
+    body = {'model': model, 'max_tokens': max_tokens, 'messages': messages}
     # Reasoning models (the gpt-6.x PTU deployments) reject any temperature but the
     # default; older chat models keep the deterministic setting.
     if not model.startswith('gpt-6'):
@@ -81,9 +81,16 @@ def ask(system, payload, media=None, diagnostic_dir=None, json_retry=None):
     response.raise_for_status()
     body = response.json()
     choice = body['choices'][0]
-    content = choice['message']['content']
+    content = choice['message']['content'] or ''
+    if not content.strip() and choice.get('finish_reason') == 'length' and max_tokens < 48000:
+        # A reasoning model can spend the whole budget thinking and return no answer at all;
+        # that is a budget problem, not a format error, so ask again with a larger budget.
+        print(f'Review reply empty after {max_tokens} tokens of reasoning; retrying with {max_tokens * 2}',
+              flush=True)
+        return ask(system, payload, media=media, diagnostic_dir=diagnostic_dir,
+                   json_retry=json_retry, max_tokens=max_tokens * 2)
     diagnostic_path = None
-    diagnostic = {'model': model, 'max_tokens': 12000,
+    diagnostic = {'model': model, 'max_tokens': max_tokens,
                   'finish_reason': choice.get('finish_reason'), 'usage': body.get('usage'),
                   'response': body}
     if json_retry is not None:

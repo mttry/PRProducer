@@ -1,5 +1,5 @@
 """Timestamp-grounded AssetCollector selection, before Editor receives any media."""
-from prp_config import CAPTION_BASE_URL
+from prp_config import CAPTION_API_KEY, CAPTION_BASE_URL, CAPTION_MODEL
 import copy
 import hashlib
 import json
@@ -153,7 +153,7 @@ def caption_video(source, directory, client=None):
                     if isinstance(value, dict) and set(value) == {'answer'} and isinstance(value['answer'], dict):
                         message['content'] = json.dumps(value['answer'], ensure_ascii=False)
                 return response
-        client = EvidenceClient(model='qwen38-27b-xp',
+        client = EvidenceClient(model=CAPTION_MODEL, route_api_keys={CAPTION_MODEL: CAPTION_API_KEY},
             base_url=CAPTION_BASE_URL,
             timeout=120, retries=3, max_tokens=4096,
             attempt_usage_log=directory/'attempts.jsonl')

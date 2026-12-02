@@ -184,6 +184,7 @@ def apply_creative_calls(state, calls, sequence):
 
 
 TIMING_TOLERANCE_SECONDS = 0.15
+MAX_PREDICTION_REPAIRS = 3
 
 
 def planned_timing_problems(calls, planned, tolerance=TIMING_TOLERANCE_SECONDS):
@@ -720,8 +721,19 @@ def run(args):
             content = prediction['content']
             save(directory / "model_output.json", prediction)
             calls, error = parse_assistant_tool_calls(content)
-            if error:
-                raise ValueError(error)
+            if error or not calls:
+                # Unparseable or truncated output (e.g. a runaway per-frame keyframe list) is re-sampled
+                # like any other rejected prediction; nothing is synthesized in its place.
+                from prproducer.creative_resume_prediction import row_digest
+                reason = ('the output was cut off before the JSON ended because it listed too many keyframes'
+                          if prediction.get('finishReason') == 'length' else f'the output was not valid JSON ({error})')
+                repair = directory / 'prediction_repair_request.json'
+                done = json.loads(repair.read_text()).get('attempts', 1) if repair.is_file() else 0
+                if done >= MAX_PREDICTION_REPAIRS:
+                    raise ValueError(f'Prediction still unparseable after {done} repairs: {error}')
+                save(repair, {'input_sha256': row_digest(row), 'previous_content': content[:2000],
+                              'error': reason, 'attempts': done + 1, 'source': 'tool-call parsing'})
+                raise ValueError(f'Unparseable prediction ({reason}); repair request written')
             calls = decode_compact_v2_value(calls, compact_v2_id_map(row))
             if tool_contract == 'v3':
                 from prproducer.creative_v3_l1_execution import native_inserts, normalize_text_interval_precision
@@ -776,13 +788,19 @@ def run(args):
             policy_receipt, column_problems = validate_model_layout(
                 calls, model_layout_calls_before_bindings, column_errors)
             save(directory / 'model_layout_policy.json', policy_receipt)
-            column_problems = list(column_problems) + timing_problems
+            from prproducer.creative_entrance_keyframes import opacity_value_errors
+            finale_element = (active_plan.get('scene_role') == 'finale'
+                              and item.get('composition_role') != 'background')
+            column_problems = (list(column_problems) + timing_problems
+                               + opacity_value_errors(calls, hold_visible=finale_element))
             if column_problems:
                 repair = directory / 'prediction_repair_request.json'
-                if repair.is_file():
-                    raise ValueError(f'Keyframe columns still invalid after one repair: {column_problems[0]}')
+                done = json.loads(repair.read_text()).get('attempts', 1) if repair.is_file() else 0
+                if done >= MAX_PREDICTION_REPAIRS:
+                    raise ValueError(f'Prediction still invalid after {done} repairs: {column_problems[0]}')
                 save(repair, {'input_sha256': row_digest(row), 'previous_content': content,
-                              'error': column_problems[0], 'source': 'model-layout-only format validation'})
+                              'error': column_problems[0], 'attempts': done + 1,
+                              'source': 'model-layout-only format validation'})
                 raise ValueError(f'Keyframe columns invalid ({column_problems[0]}); repair request written')
             if clip_track_contract:
                 from prproducer.clip_track_state import assert_exclusive_inserts

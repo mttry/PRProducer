@@ -40,6 +40,11 @@ PROJECT_FONT_ROOT = _path('PRPRODUCER_PROJECT_FONT_ROOT', DATA_ROOT / 'project_f
 LLM_BASE_URL = os.environ.get('PRPRODUCER_LLM_BASE_URL', 'https://api.openai.com/v1')
 # OpenAI-compatible VLM endpoint used for asset/state captioning.
 CAPTION_BASE_URL = os.environ.get('PRPRODUCER_CAPTION_BASE_URL', LLM_BASE_URL)
+# Model served at CAPTION_BASE_URL; must accept image inputs and return JSON.
+CAPTION_MODEL = os.environ.get('PRPRODUCER_CAPTION_MODEL', 'qwen38-27b-xp')
+# Bearer key for the caption endpoint (empty for keyless local servers).
+CAPTION_API_KEY = (os.environ.get('PRPRODUCER_CAPTION_API_KEY') or os.environ.get('PRPRODUCER_API_KEY')
+                   or os.environ.get('API_KEY') or '')
 # Gemini REST base (audio captioning, optional image generation).
 GEMINI_BASE_URL = os.environ.get('PRPRODUCER_GEMINI_BASE_URL',
                                  'https://generativelanguage.googleapis.com/v1beta')

@@ -37,14 +37,10 @@ TITLE_REGIONS = {'lower-center': 'centered horizontally in the lower region',
 # Sizes follow the training wording -> text ink size (text_size/aggregate.py, 38,177 text layers):
 # "moderate horizontal and short vertical" = median 7.5 % tall (caption text);
 # "broad horizontal and short vertical" = median 10 % tall, 77 % wide (headline).
-FINALE_ZONES = {
-    'logo': 'Centered horizontally, above the vertical center, as the top of one centered group, with a '
-            'moderate horizontal and moderate vertical extent',
-    'brand': 'Centered horizontally, slightly below the vertical center, directly below the logo, with a '
-             'broad horizontal and short vertical extent',
-    'tagline': 'Centered horizontally in the lower region, directly below the brand name, with a moderate '
-               'horizontal and short vertical extent'}
 TITLE_EXTENT = 'a broad horizontal and short vertical extent'
+FINALE_BELOW = re.compile(r'\b(?:below|beneath|under(?:neath)?)\s+(?!(?:the\s+)?(?:vertical\s+|horizontal\s+)?'
+                          r'(?:cent(?:er|re)|middle|midline|frame|canvas)\b)', re.I)
+EXTENT_WORDS = re.compile(r'(?:narrow|moderate|broad|compact|small|large|wide|medium|slim)\s+horizontal', re.I)
 FINALE_BACKGROUNDS = ('continue_last', 'brand_backdrop')
 # Softening baked into a continued plate: the Editor rarely applies a strong enough blur itself.
 SOFTEN_FILTER = 'gblur=sigma=18,eq=brightness=-0.05:saturation=0.9'
@@ -108,6 +104,7 @@ FLASH_SECONDS = (0.6, 1.0)
 from prproducer.creative_mask_timing import OVERLAP_SECONDS as MASK_OVERLAP_SECONDS
 TARGET_FILM_SECONDS = 11.0
 MAX_FILM_SECONDS = 12.0
+MIN_HANDOFF_SECONDS = 0.4
 MIN_TEXT_SECONDS = 1.5
 save = stage.save
 
@@ -535,10 +532,10 @@ def acquire_transition_items(plan, items, request, out, db, context, width, heig
     return prepared, fallbacks
 
 
-def finish_handoff_mask(item, value, work, report):
+def finish_handoff_mask(item, value, work, report, overlap=None):
     """Prepare a complete-source uniformly accelerated matte and verify every frame."""
     from prproducer.creative_full_mask import prepare
-    return prepare(item,value,work,report,overlap=MASK_OVERLAP_SECONDS)
+    return prepare(item,value,work,report,overlap=overlap or MASK_OVERLAP_SECONDS)
 
 
 
@@ -651,17 +648,13 @@ EXTERNAL = re.compile(r'(?<!-)\b(?:previous|next|following|preceding|other|first
                       r'\bmain sequence\b', re.I)  # (?<!-): "four-second scene" is a duration
 
 
-def finale_zones(style):
-    return dict(FINALE_ZONES)
-
-
 def scene_title_region(scenes, scene, style):
     return style['title_region']
 
 
 def scene_validator(scene, handoffs, style, plate_order, zones=None, title_contrast=None):
     """Plate carries the hand-offs; text carries the film typography and region; decoration stays
-    quiet and below; the finale follows its focal-group zones; wording stays local."""
+    quiet and below; the finale keeps an early, held brand group; wording stays local."""
     planner_external = stage.planner_module().EXTERNAL_SEQUENCE_REFERENCE
     title = font_sentence(style['title_style'], style['title_color'])
     brand = font_sentence(style['brand_style'], style['brand_color'])
@@ -709,138 +702,177 @@ def scene_validator(scene, handoffs, style, plate_order, zones=None, title_contr
                     errors.append(f"Asset {t['asset_order']} (title): spatial_layout must give the title "
                                   f'{TITLE_EXTENT} (a headline, not caption text)')
         else:
-            finale = zones or finale_zones(style)
             from prproducer.creative_scene_locality import validate_finale_timing
             errors.extend(validate_finale_timing(scene['assets'], rows))
-            wanted = ([(texts[0], 'brand', brand)] + [(t, 'tagline', title) for t in texts[1:]]) if texts else []
+            # The tagline keeps the title typography but takes the brand colour: the end card is a designed
+            # backdrop, and the nominal title colour can match it (cream lettering on a cream end card).
+            tagline = font_sentence(style['title_style'], style['brand_color'])
+            wanted = ([(texts[0], 'brand', brand)] + [(t, 'tagline', tagline) for t in texts[1:]]) if texts else []
             for t, zone, sentence in wanted:
                 row = by_order[t['asset_order']]
                 if not row['function'].rstrip().endswith(sentence):
                     errors.append(f"Asset {t['asset_order']} (finale {zone}): function must end with exactly: {sentence}")
-            placed = [(f, 'logo') for f in foregrounds[:1]] + [(t, z) for t, z, _ in wanted]
-            for item, zone in placed:
-                phrase = finale[zone]
-                if phrase.lower() not in by_order[item['asset_order']]['spatial_layout'].lower():
-                    errors.append(f"Asset {item['asset_order']} (finale {zone}): spatial_layout must contain "
-                                  f'the placement sentence: {phrase}')
+            # The group is stacked: every element below the first states where it sits relative to the
+            # element above it. A position relative to the canvas alone ("slightly above centre",
+            # "centred") lets the logo, the name and the tagline land on top of one another.
+            stack = foregrounds[:1] + texts
+            for upper, lower in zip(stack, stack[1:]):
+                layout = by_order[lower['asset_order']]['spatial_layout']
+                if not FINALE_BELOW.search(layout):
+                    errors.append(f"Asset {lower['asset_order']} (finale): spatial_layout must place it below "
+                                  f"asset {upper['asset_order']} (say what it sits below and that a clear gap "
+                                  'separates them), not only relative to the canvas')
+            for item in foregrounds[:1] + texts:
+                layout = by_order[item['asset_order']]['spatial_layout']
+                if not EXTENT_WORDS.search(layout):
+                    errors.append(f"Asset {item['asset_order']} (finale): spatial_layout must give its position and "
+                                  'its extent in the training wording (narrow/moderate/broad horizontal, '
+                                  'short/moderate/tall vertical)')
         return errors
     return validate
 
 
 # ------------------------------------------------------------ main sequence --
 
-def main_plan(plan, transitions, timing, summaries, items, prepared_by_item):
-    """Main-sequence plan: scenes overlap by their cut's window, incoming above outgoing, with the
-    cut's transition material laid over the overlap. Wording follows the training plans; fixed
-    timings ride along as `_fixed_timing` for the orchestrator's fixed-timing contract."""
+SPAN = re.compile(r'starts at\s+(-?\d+(?:\.\d+)?)\s*s(?:econds)?\s+and ends at\s+(-?\d+(?:\.\d+)?)\s*s', re.I)
+
+
+def main_plan_payload(plan, scene_seconds, summaries, items, prepared_by_item, film_target, original_request):
+    """Facts EditPlanner needs to place the main-sequence inputs: scene lengths, native mask timing, music."""
     main = main_of(plan)
     summary = {sid: re.sub(r'^(?:the|a|an)\s+', '', s.strip().rstrip('.'), flags=re.I) for sid, s in summaries.items()}
     scenes = [a for a in main['assets'] if a['type'] == 'sequence']
     music = [a for a in main['assets'] if a['type'] == 'audio']
-    by_scene = {t['sequence_id']: t for t in timing['scenes']}
-    cuts = {c['after_scene']: c for c in transitions['cuts']}
+    if any(i.get('asset_class') != 'mask' for i in items):
+        raise ValueError('Main-sequence transitions are hand-off masks only')
     main['assets'] = scenes + items + music
     for order, item in enumerate(main['assets'], 1):
         item['asset_order'] = order
-    masks = {i['_cut']: i for i in items if i.get('asset_class') == 'mask'}
-    n = len(scenes)
-    for i, item in enumerate(scenes):
+    rows = []
+    for index, item in enumerate(scenes, 1):
         sid = item['source_sequence_id']
-        name, t = summary[sid], by_scene[sid]
-        prev_name = summary[scenes[i - 1]['source_sequence_id']] if i else None
-        next_name = summary[scenes[i + 1]['source_sequence_id']] if i < n - 1 else None
-        start_s, end_s = t['main_start_seconds'], t['main_end_seconds']
-        span = f' It starts at {start_s:g} s and ends at {end_s:g} s on the sequence timeline.'
-        if i == 0:
-            timing_text = (f'Placed at the start of the sequence timeline; its final portion overlaps the '
-                           f'start of the {next_name}.' + span)
-        elif i < n - 1:
-            timing_text = (f'Starts during the final portion of the {prev_name}, overlapping it, and its own '
-                           f'final portion overlaps the start of the {next_name}.' + span)
-        else:
-            timing_text = (f'Starts during the final portion of the {prev_name}, overlapping it, and runs to '
-                           f'the end of the sequence.' + span)
-        # When the previous scene was itself revealed by a matte, that matte sits right above it; name it,
-        # so the incoming scene goes above both (training wording: "Layered above both the underlying scene
-        # clip and the mask clip"). Without it the Editor may reuse the matte's track (comp_06, 10-28),
-        # where the earlier consumer still reads that track as its matte.
-        above = (f'Layered above both the {prev_name} and the shaped transition mask clip that revealed it, '
-                 f'during their overlap.' if i and masks.get(i - 1) is not None
-                 else f'Layered above the {prev_name} during their overlap.')
-        relations = 'None' if i == 0 else above
-        mask = masks.get(i)
-        if mask is not None:
-            decision = ((mask.get('_fulfillment') or {}).get('result') or {}).get('compositing_decision') or {}
-            channel = 'luminance' if decision.get('matte_channel') == 'luma' else 'alpha'
-            inverted = ' The matte is inverted.' if decision.get('matte_reverse') else ''
-            relations = (f'{above} Sits below the shaped transition '
-                         f'mask clip that acts as its {"luma" if channel == "luminance" else "alpha"} matte; its '
-                         f'visibility is constrained by the {channel} of that matte.{inverted}')
-        item.update(function=f'Provides one part of the film: the {name}.', temporal_placement=timing_text,
-                    spatial_layout='Occupies the full canvas frame, centered horizontally and vertically, '
-                                   'with no spatial animation, rotation, or scaling.',
-                    clip_relations=relations, effect_behavior='None')
-        item['_fixed_timing'] = {'start_seconds': t['main_start_seconds'], 'end_seconds': t['main_end_seconds'],
-                                 'source_in_seconds': 0.0, 'source_out_seconds': t['duration_seconds']}
+        rows.append({'asset_order': item['asset_order'], 'kind': 'scene', 'scene_index': index,
+                     'summary': summary[sid], 'duration_seconds': scene_seconds[sid]})
     for item in items:
-        a = scenes[item['_cut'] - 1]['source_sequence_id']
-        b = scenes[item['_cut']]['source_sequence_id']
-        start = by_scene[b]['main_start_seconds']
-        between = f'the {summary[a]} and the {summary[b]}'
-        if item.get('asset_class') == 'mask':
-            from prproducer.creative_mask_timing import mask_duration
-            value = prepared_by_item[id(item)]
-            seconds = mask_duration(value['duration_seconds'], by_scene[b]['duration_seconds'],
-                                    value['reveal_end_rel'])
-            decision = ((item.get('_fulfillment') or {}).get('result') or {}).get('compositing_decision') or {}
-            kind = 'luma' if decision.get('matte_channel') == 'luma' else 'alpha'
-            item.update(function=f'Supplies the shaped {kind} matte that reveals the {summary[b]} at the hand-off.',
-                        temporal_placement=f'Placed at the start of the {summary[b]} and ' + (
-                                               f'ends before the {summary[b]} concludes, '
-                                               if value['duration_seconds'] < by_scene[b]['duration_seconds']
-                                               else 'runs for its full duration, ')
-                                           + f'overlapping the end of the {summary[a]}. '
-                                           f'It starts at {start:g} s and ends at {round(start + seconds, 3):g} s '
-                                           'on the sequence timeline.',
-                        spatial_layout='The matte fills the canvas and is centered within the frame boundaries; '
-                                       'its placement and extent remain static while its shape grows across the frame.',
-                        clip_relations=f'Layered above the {summary[b]} clip. Acts as the {kind} matte source that '
-                                       f'reveals the {summary[b]}.',
-                        effect_behavior='None')
-        elif item.get('asset_class') == 'effect':
-            seconds = round(prepared_by_item[id(item)]['temporal_selection']['insertion_duration_seconds'], 3)
-            start = round(max(0.0, start - (seconds - timing['overlaps'][item['_cut'] - 1]) / 2), 3)
-            decision = ((item.get('_fulfillment') or {}).get('result') or {}).get('compositing_decision') or {}
-            blend = decision.get('blend_mode') or 'screen'
-            item.update(function=f'Adds a brief bright light flash that covers the cut between {between}.',
-                        temporal_placement=f'Placed as a brief segment that overlaps the end of the {summary[a]} '
-                                           f'and the start of the {summary[b]}.',
-                        spatial_layout='The prepared raster fills the canvas and is centered within the frame '
-                                       'boundaries; its placement and extent remain static.',
-                        clip_relations=f'Layered above {between}.',
-                        effect_behavior=f'Uses a {blend} blend mode. Opacity fades in from zero to full over the first '
-                                        'portion of the clip and fades out during the final portion.')
-        else:
-            seconds = timing['overlaps'][item['_cut'] - 1]
-            item.update(function=f'Acts as a transition layer between {between}.',
-                        temporal_placement=f'Placed as a brief segment that overlaps the end of the {summary[a]} '
-                                           f'and the start of the {summary[b]}.',
-                        spatial_layout='Centered on the canvas, the source raster extends broadly horizontally and '
-                                       'tall vertically, remaining within the canvas boundaries without animated movement.',
-                        clip_relations=f'Layered above {between}.',
-                        effect_behavior=RECIPES['adjustment'][item['recipe']]['effect_behavior'])
-        item['_fixed_timing'] = {'start_seconds': start, 'end_seconds': round(start + seconds, 3),
-                                 'source_in_seconds': 0.0, 'source_out_seconds': seconds}
+        value = prepared_by_item[id(item)]
+        speed = float(value.get('retime_speed_factor') or 1.0)
+        decision = ((item.get('_fulfillment') or {}).get('result') or {}).get('compositing_decision') or {}
+        incoming = scenes[item['_cut']]
+        rows.append({'asset_order': item['asset_order'], 'kind': 'hand-off mask',
+                     'reveals_scene_index': item['_cut'] + 1, 'reveals_asset_order': incoming['asset_order'],
+                     'caption': (value.get('caption') or '')[:300],
+                     'native_duration_seconds': round(float(value.get('retimed_from_seconds') or value['duration_seconds']), 3),
+                     'native_reveal_complete_seconds': round(float(value['reveal_end_rel']) * speed, 3),
+                     'matte_channel': 'luma' if decision.get('matte_channel') == 'luma' else 'alpha',
+                     'matte_inverted': bool(decision.get('matte_reverse'))})
     for item in music:
-        item.update(function='Provides the background music for the whole film.',
-                    temporal_placement='Spans the entire duration of the sequence from start to finish.',
-                    spatial_layout='None', clip_relations='None', effect_behavior='None')
-    main['sequence_target'] = transitions['film_target'].strip()
-    main['target_duration_seconds'] = timing['film_seconds']
-    errors = stage.validate_matte_stacking(main['assets'], [{k: a[k] for k in ('asset_order', *stage.FIELDS)}
-                                                             for a in main['assets']])
+        value = prepared_by_item.get(id(item)) or {}
+        rows.append({'asset_order': item['asset_order'], 'kind': 'music',
+                     'duration_seconds': round(float(value.get('duration_seconds') or MAX_FILM_SECONDS), 3)})
+    return {'original_request': original_request, 'film_target': film_target,
+            'max_film_seconds': MAX_FILM_SECONDS, 'min_handoff_seconds': MIN_HANDOFF_SECONDS, 'assets': rows}
+
+
+def mask_retime(row, overlap):
+    """Uniform speed-up that makes a mask finish its reveal within the hand-off (never slowed down)."""
+    speed = max(1.0, row['native_reveal_complete_seconds'] / overlap)
+    return speed, row['native_duration_seconds'] / speed, row['native_reveal_complete_seconds'] / speed
+
+
+def validate_main_rows(value, payload, main):
+    """Legality of EditPlanner's main-sequence plan; the placement itself is the planner's choice."""
+    if not isinstance(value, dict) or not isinstance(value.get('assets'), list) \
+            or not isinstance(value.get('sequence_target'), str) or not value['sequence_target'].strip():
+        return ['Return {"sequence_target": string, "assets": [one row per asset]}']
+    facts = {r['asset_order']: r for r in payload['assets']}
+    rows = {r.get('asset_order'): r for r in value['assets'] if isinstance(r, dict)}
+    if sorted(rows) != sorted(facts):
+        return [f'Give exactly one row per asset_order {sorted(facts)}']
+    errors, span = [], {}
+    for order, row in rows.items():
+        if any(not isinstance(row.get(k), str) or not row[k].strip() for k in stage.FIELDS):
+            errors.append(f'Asset {order}: every field must be a non-empty string')
+            continue
+        m = SPAN.search(row['temporal_placement'])
+        if not m:
+            errors.append(f'Asset {order}: temporal_placement must state "It starts at X s and ends at Y s on the sequence timeline."')
+            continue
+        span[order] = (float(m.group(1)), float(m.group(2)))
+        if not 0 <= span[order][0] < span[order][1]:
+            errors.append(f'Asset {order}: start must be >= 0 and before its end')
     if errors:
-        raise ValueError(f'Main-sequence matte wording: {errors}')
+        return errors
+    scenes = sorted((r for r in payload['assets'] if r['kind'] == 'scene'), key=lambda r: r['scene_index'])
+    for r in scenes:
+        start, end = span[r['asset_order']]
+        if abs((end - start) - r['duration_seconds']) > 0.05:
+            errors.append(f"Scene asset {r['asset_order']} lasts {r['duration_seconds']} s; its clip must be that long")
+    if scenes and abs(span[scenes[0]['asset_order']][0]) > 0.05:
+        errors.append('The first scene starts at 0 s')
+    for a, b in zip(scenes, scenes[1:]):
+        (s0, e0), (s1, _) = span[a['asset_order']], span[b['asset_order']]
+        if not s0 < s1 <= e0:
+            errors.append(f"Scene asset {b['asset_order']} must start during scene asset {a['asset_order']} "
+                          'so the two overlap (no gap, no reordering)')
+    for r in payload['assets']:
+        if r['kind'] != 'hand-off mask':
+            continue
+        start, end = span[r['asset_order']]
+        s_in = span[r['reveals_asset_order']][0]
+        outgoing = next(x for x in scenes if x['scene_index'] == r['reveals_scene_index'] - 1)
+        overlap = span[outgoing['asset_order']][1] - s_in
+        if abs(start - s_in) > 0.05:
+            errors.append(f"Mask {r['asset_order']} starts together with the scene it reveals (asset {r['reveals_asset_order']})")
+        if overlap < payload['min_handoff_seconds'] - 1e-6:
+            errors.append(f"The hand-off before scene asset {r['reveals_asset_order']} overlaps only {overlap:.2f} s; "
+                          f"a mask reveal needs at least {payload['min_handoff_seconds']} s")
+            continue
+        _, length, reveal = mask_retime(r, overlap)
+        if end - start > length + 0.05:
+            errors.append(f"Mask {r['asset_order']}: with a {overlap:.2f} s hand-off it plays {length:.2f} s at most")
+        if end - start < reveal - 0.05:
+            errors.append(f"Mask {r['asset_order']}: it must last until its reveal completes ({reveal:.2f} s after it starts)")
+    film_end = max(e for _, e in span.values())
+    if film_end > payload['max_film_seconds'] + 1e-6:
+        errors.append(f"The film must end by {payload['max_film_seconds']} s")
+    for r in payload['assets']:
+        if r['kind'] == 'music':
+            start, end = span[r['asset_order']]
+            if abs(start) > 0.05 or end > r['duration_seconds'] + 0.05:
+                errors.append(f"Music asset {r['asset_order']} starts at 0 s and cannot exceed its {r['duration_seconds']} s source")
+    errors += stage.validate_matte_stacking(main['assets'], [{k: rows[a['asset_order']][k] for k in ('asset_order', *stage.FIELDS)}
+                                                               for a in main['assets']])
+    return errors
+
+
+def apply_main_rows(main, value):
+    rows = {r['asset_order']: r for r in value['assets']}
+    for item in main['assets']:
+        row = rows[item['asset_order']]
+        item.update({k: row[k].strip() for k in stage.FIELDS})
+        start, end = (float(x) for x in SPAN.search(row['temporal_placement']).groups())
+        if item['type'] != 'audio':
+            item['_fixed_timing'] = {'start_seconds': start, 'end_seconds': end,
+                                     'source_in_seconds': 0.0, 'source_out_seconds': round(end - start, 3)}
+    main['sequence_target'] = value['sequence_target'].strip()
+    main['target_duration_seconds'] = max(float(SPAN.search(r['temporal_placement']).group(2)) for r in rows.values())
+
+
+def plan_main_sequence(plan, scene_seconds, summaries, items, prepared_by_item, film_target, user_query, out):
+    """EditPlanner places the scenes, hand-off masks and music on the main timeline.
+
+    Returns the planner's rows and, per cut, the overlap it chose (used to time the scenes and masks).
+    """
+    main = main_of(plan)
+    payload = main_plan_payload(plan, scene_seconds, summaries, items, prepared_by_item, film_target, user_query)
+    value = stage.structured_call(module()['main'], payload, Path(out) / 'stage3_main_calls',
+                                  lambda v: validate_main_rows(v, payload, main))
+    rows = {r['asset_order']: r for r in value['assets']}
+    span = lambda order: tuple(float(x) for x in SPAN.search(rows[order]['temporal_placement']).groups())
+    scenes = [a for a in main['assets'] if a['type'] == 'sequence']
+    overlaps = [round(span(a['asset_order'])[1] - span(b['asset_order'])[0], 3) for a, b in zip(scenes, scenes[1:])]
+    save(Path(out) / 'main_plan.json', {'payload': payload, 'plan': value, 'overlaps': overlaps})
+    return value, overlaps
 
 
 # A rejected stock plate is re-queried, never generated (user, 10-27: relax the scene wording and widen the
@@ -1165,14 +1197,29 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
     prepared_by_item.update(transition_prepared)
     save(out / 'transitions_resolved.json', resolved)
 
-    # 7. Fixed timing with per-cut overlaps, then fixed-length source selection and crops.
-    by_cut = {i['_cut']: i for i in items if i['type'] == 'video'}
-    overlaps = [cut_overlap(c, prepared_by_item.get(id(by_cut[c['after_scene']])) if c['after_scene'] in by_cut else None)
-                for c in sorted(resolved['cuts'], key=lambda c: c['after_scene'])]
+    # 6b. EditPlanner places scenes, hand-off masks and music on the main timeline (it chooses the overlaps).
+    main = main_of(plan)
+    main['assets'] = [a for a in main['assets'] if a['type'] == 'sequence'] + [music]
     explicit = (request.get('project') or {}).get('target_duration_sec')
     planned = [s.get('target_seconds') for s in scenes]
-    timing = film_timing([s['sequence_id'] for s in scenes], overlaps, explicit,
-                         planned if all(x is not None for x in planned) else None)
+    if all(x is not None for x in planned):
+        lengths = {s['sequence_id']: float(s['target_seconds']) for s in scenes}
+    else:
+        default = film_timing([s['sequence_id'] for s in scenes], None, explicit)
+        lengths = {t['sequence_id']: t['duration_seconds'] for t in default['scenes']}
+    main_value, overlaps = plan_main_sequence(plan, lengths, summaries, items, prepared_by_item,
+                                              arrangement['film_target'], query, out)
+    for item in items:
+        overlap = overlaps[item['_cut'] - 1]
+        if abs(overlap - MASK_OVERLAP_SECONDS) > 1e-3:
+            work = out / 'transition_assets' / f"cut{item['_cut']}"
+            report = json.loads((work / 'mask_timing.json').read_text())
+            prepared_by_item[id(item)] = finish_handoff_mask(item, prepared_by_item[id(item)], work, report,
+                                                             overlap=overlap)
+
+    # 7. Scene timing from the planner's overlaps, then fixed-length source selection and crops.
+    timing = film_timing([s['sequence_id'] for s in scenes], overlaps, None,
+                         [lengths[s['sequence_id']] for s in scenes])
     save(out / 'timing.json', timing)
     scene_timing = {t['sequence_id']: t for t in timing['scenes']}
     scene_requests = {}
@@ -1214,7 +1261,7 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
     for i, item in enumerate([music] + flashes):
         prepared_by_item[id(item)] = selected[i]
 
-    # 8. Each scene's five fields: film typography/region, fixed timing, hand-off sentences, finale zones.
+    # 8. Each scene's five fields: film typography/region, fixed timing, hand-off sentences, finale design guidance.
     title_sentence = font_sentence(style['title_style'], style['title_color'])
     brand_sentence = font_sentence(style['brand_style'], style['brand_color'])
     for index, scene in enumerate(scenes, 1):
@@ -1226,6 +1273,8 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                    'film_style': {'look': style['look'], 'palette': style['palette'],
                                   'title_typography_sentence': title_sentence,
                                   'brand_typography_sentence': brand_sentence,
+                                  'tagline_typography_sentence': font_sentence(
+                                      style['title_style'], style['brand_color']),
                                   'title_region_phrase': TITLE_REGIONS[scene_title_region(
                                       scenes, scene, style)],
                                   'title_extent_phrase': TITLE_EXTENT,
@@ -1240,13 +1289,12 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                 prepared_by_item[id(plate)]['path'], style['title_region'],
                 out/'scenes'/scene['sequence_id'])
         if scene['scene_role'] == 'finale':
-            zones = finale_zones(style)
             foregrounds = [a for a in scene['assets'] if a.get('composition_role') == 'foreground']
             texts = [a for a in scene['assets'] if a['type'] == 'text']
             context['finale_background'] = style['finale_background']
-            context['finale_zones'] = [{'asset_order': a['asset_order'], 'element': z, 'placement_sentence': zones[z]}
-                                       for a, z in list(zip(foregrounds[:1], ('logo',)))
-                                       + list(zip(texts, ('brand', 'tagline')))]
+            context['finale_elements'] = ([{'asset_order': a['asset_order'], 'element': 'logo'} for a in foregrounds[:1]]
+                                          + [{'asset_order': a['asset_order'], 'element': z}
+                                             for a, z in zip(texts, ('brand name', 'tagline'))])
         scene_dir = out / 'scenes' / scene['sequence_id']
         base_check = scene_validator(scene, handoffs, style, plate['asset_order'],
                                      title_contrast=context.get('title_background_evidence'))
@@ -1270,8 +1318,9 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                             context=context, extra_validator=check)
 
     # 9. Main sequence with transitions, and Editor-ready files.
-    main['assets'] = [a for a in main['assets'] if a['type'] == 'sequence'] + [music]
-    main_plan(plan, resolved, timing, summaries, items, prepared_by_item)
+    for order, item in enumerate(main['assets'], 1):
+        item['asset_order'] = order
+    apply_main_rows(main, main_value)
     from prproducer.creative_title_contrast import tag_plan_titles
     tag_plan_titles(plan)
     steps = adapt(plan)

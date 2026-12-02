@@ -501,7 +501,6 @@ def _review_candidates_once(item, candidates, context, directory, *, acquisition
                         raise
                     print(f'Visual review gateway retry {attempt + 1}/4 (HTTP {status})', flush=True)
                     time.sleep((30, 60, 120, 180)[attempt])
-            break
         except json.JSONDecodeError as exc:
             if format_attempt == 2:
                 raise
@@ -510,9 +509,20 @@ def _review_candidates_once(item, candidates, context, directory, *, acquisition
                           'attempt': format_attempt + 2}
             print(f'Visual review JSON retry {format_attempt + 1}/2: '
                   f'{json_retry["error"]}', flush=True)
-    if acquisition_only and any(s.get('plan_adjustment') is not None for s in value.get('candidates', [])):
-        raise ValueError('Acquisition-only review cannot revise a semantic plan')
-    decision = validate_review(value, len(candidates), item, evidence)
+            continue
+        if acquisition_only and any(s.get('plan_adjustment') is not None for s in value.get('candidates', [])):
+            raise ValueError('Acquisition-only review cannot revise a semantic plan')
+        try:
+            decision = validate_review(value, len(candidates), item, evidence)
+            break
+        except ValueError as exc:
+            # A reply that omits the required acceptability/reason fields is asked again, like a malformed
+            # one. Out-of-range or inconsistent values stay a hard failure: they are never re-asked or fixed.
+            if format_attempt == 2 or 'requires acceptability' not in str(exc):
+                raise
+            json_retry = {'response': json.dumps(value, ensure_ascii=False)[:4000], 'error': str(exc),
+                          'attempt': format_attempt + 2}
+            print(f'Visual review schema retry {format_attempt + 1}/2: {exc}', flush=True)
     if context.get('mask_timing_policy') and item.get('asset_class') == 'mask' and item.get('_handoff'):
         from prproducer.creative_mask_timing import apply_review_policy
         apply_review_policy(decision, evidence)

@@ -54,6 +54,10 @@ def cmd_render(args) -> None:
         argv.append('--resume')
     sys.argv = ['creative_server_orchestrator', *argv]
     manifest = orchestrator.main()
+    if not isinstance(manifest, dict):
+        # main() prints the manifest itself and may return nothing; read it from disk.
+        path = Path(args.output_dir) / 'run_manifest.json'
+        manifest = json.loads(path.read_text()) if path.is_file() else {}
     print(json.dumps({'status': manifest.get('status'), 'final_video': manifest.get('final_video'),
                       'steps': len(manifest.get('steps', []))}, indent=2))
 

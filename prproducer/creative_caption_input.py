@@ -1,5 +1,5 @@
 """Live annotation for creative sources, with per-step evidence retained."""
-from prp_config import CAPTION_BASE_URL
+from prp_config import CAPTION_API_KEY, CAPTION_BASE_URL, CAPTION_MODEL
 import copy
 import hashlib
 import json
@@ -33,7 +33,7 @@ def visual_caption(path, kind, directory):
                     if not validate_schema(value["answer"], ASSET_SCHEMA):
                         message["content"] = json.dumps(value["answer"], ensure_ascii=False)
             return response
-    client = EvidenceClient(model="qwen38-27b-xp",
+    client = EvidenceClient(model=CAPTION_MODEL, route_api_keys={CAPTION_MODEL: CAPTION_API_KEY},
         base_url=CAPTION_BASE_URL,
         timeout=120, retries=3, max_tokens=4096,
         attempt_usage_log=directory / "visual_attempts.jsonl")

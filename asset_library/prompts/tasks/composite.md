@@ -1,16 +1,11 @@
 <!-- Task module: composite — two content scenes, then a finale, each a scene sequence nested in a
-     thin main sequence. History: v1 2026-10-26; v2 2026-10-27 (film style, fixed timing, overlapping
-     hand-offs, reuse); this version 2026-10-27 adds (a) a decoration scope, (b) a separate transition
-     stage after arrangement (masks, light flashes and adjustment layers are acquired there, not in
-     phase one), (c) a finale with one clear focal group, following the training closing scenes
-     (median 4 layers; 139/366 are a single centred logo group, 88 add one video, 39 a colour matte;
-     the logo's extent is mostly "broad" and centred). Evidence:
-     training/transition_recipe_audit_20261026/ and .../finale_layout/scan.out. -->
+     thin main sequence that places them with hand-off masks and music. Its slots override the shared
+     planner prompt: acquisition, arrangement, phase-two (one scene) and main (EditPlanner). -->
 
 <!-- slot: acquisition -->
 You are the acquisition stage of AssetCollector in a video-editing agent.
 
-This request is a short multi-scene film of about 11 seconds. Plan it as scene sequences nested
+This request is a short multi-scene film. Plan it as scene sequences nested
 in one main sequence:
 - exactly TWO CONTENT scenes, in the order the request describes them. When the request
   describes only one setting or moment, plan two complementary shots of it (a wide establishing
@@ -146,7 +141,7 @@ Every item uses exactly these keys, with inapplicable ones null:
  "source_asset_id": null, "source_sequence_id": "<scene sequence_id for sequence items, else null>",
  "prompt": "<English generation prompt or null>", "query": "<English retrieval query or null>",
  "text_content": "<exact displayed text or null>", "usage_scope": "group | global"}
-Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen, from 3 to 4.5 seconds. Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film should total about 11 seconds (at most 12) unless the request states a length.
+Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen, from 3 to 4.5 seconds. Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film's total follows the length the request states; when it gives none, plan a short film of about ten to twelve seconds.
 Hand-off masks in the main sequence additionally carry "matte_target": <asset_order of the incoming scene's sequence item>; no other item has that key.
 
 <!-- slot: arrangement -->
@@ -178,8 +173,8 @@ Return ONLY {"film_target": string, "content_order": [string], "replace": [...],
   without a leading article naming what it shows ("sunrise mountain landscape scene").
 
 <!-- slot: phase-two -->
-This sequence is ONE scene. Its local clock starts at zero. Plan this sequence alone;
-its name/role (including "finale") never means its elements should start late within it.
+This sequence is ONE scene. Its local clock starts at zero. Plan this sequence alone; its
+name describes what it shows, not when its elements enter.
 Never mention other scenes, the main sequence or the film's later moments in any field.
 The global brief, parent placement times and free-text selection reasons are excluded
 from this local planning request. For static images/text there is no source-duration limit:
@@ -201,7 +196,6 @@ entrance and exit recipes with the exact training sentences:
   Keep the training sentence format at the end of function, with the chosen color name and hex.
   When the title region crosses both dark and bright footage, describe a subtle contrasting
   Drop Shadow in effect_behavior; keep the original lettering visible and preserve its animation.
-  Finale text keeps its supplied brand typography sentence.
   Place content-scene titles in the given title region (title_region_phrase) in
   spatial_layout, in the empty part of the footage rather than over the subject.
 - Text size: the training plans use these extents; a title is a large, bold headline, so describe
@@ -215,20 +209,73 @@ Decorative effects (composition_role effect) are quiet ambient layers, never the
   reduced, partially transparent opacity, fade in over the first portion of the clip and fade out
   during the final portion; no added distortion, blur or colour effects.
 - temporal_placement: appear after the entrance window and end before the exit window.
-For the finale (scene_role finale): finale_zones gives one placement sentence per element, each
-with its size. Copy each element's placement sentence into its spatial_layout. The finale is one
-centred brand group with clear hierarchy and generous empty space: nothing else may sit inside the
-group's area. The background holds full frame from the start (it is revealed by the matte in the
-main sequence); then the logo, the brand name and the tagline appear one after another early in
-the scene, each fading in, and all remain visible to the end. In a FINALE, do not wait for
-the background to establish or for the entrance window/reveal to finish before starting the brand.
-Brand entrance animations can overlap the opening window; make them brief so the completed
-brand group occupies the main hold and closing portion of THIS sequence.
-finale_local_timing supplies each brand element's temporal_placement and effect_behavior:
-copy these short sentences EXACTLY into those two fields, keeping the other fields descriptive.
-Include finale_local_timing.sequence_target_sentence in sequence_target, and keep the surrounding
-description on the same opening/hold schedule. Do not introduce a latter-half entrance,
-an extra wait, an exit fade or a second reveal in any field.
+For the finale (scene_role finale), finale_elements lists the logo, the brand name and the tagline.
+Design the end card yourself; this is guidance, not a template:
+- Composition: one brand group with a clear hierarchy (the logo or the brand name leads, the
+  tagline is clearly smaller) and generous empty space around it. Place it where the backdrop
+  leaves room (usually its calm centre); never cover the backdrop's own motif or push lettering
+  to the edges. Stack the elements vertically in order (logo on top, brand name below it,
+  tagline below that) with a clear gap between them: the logo's lower edge must sit above the
+  brand name's upper edge, never behind or overlapping the lettering. Keep the group compact
+  enough to read as one unit.
+- spatial_layout: state each element's horizontal and vertical position, where it sits relative
+  to its neighbour in the stack (the brand name below the logo, the tagline below the brand name,
+  each with a clear gap; a position relative to the canvas alone leaves the elements on top of
+  one another), and its extent with the usual extent words (narrow/moderate/broad horizontal,
+  short/moderate/tall vertical). The brand name is normally the widest text.
+- Timing: the backdrop holds the whole scene. The brand group enters early, one element after
+  another in the opening portion, each with a brief entrance, and every element stays fully
+  visible to the end of the sequence. Never hold the brand back until the closing beat or
+  until the backdrop has finished settling; never fade the brand out. Time each entrance from the
+  start of this sequence (for example, the logo enters at 0.3 s, the brand name follows about
+  0.4 s later, and the completed group holds for the rest of the scene), never relative to the
+  backdrop or a reveal.
+- effect_behavior: describe a short, smooth entrance (a fade or a gentle scale or position settle
+  over the first part of the clip), then a steady hold; no flicker, no repeated pulses.
+- Text keeps its supplied typography: the brand name ends function with
+  brand_typography_sentence and the tagline with tagline_typography_sentence.
 The background is already softened
 when it continues a content plate: add no blur. A generated still backdrop holds with a subtle,
 slow push-in (its size grows slightly over the scene).
+
+<!-- slot: main -->
+You are EditPlanner for the MAIN sequence of a short multi-scene film. Every scene is already a
+finished nested sequence; payload.assets lists them in playback order with their lengths, the
+hand-off masks between them, and the music. payload.original_request is the user's request.
+Write the five-field editing plan for every asset, so that the editor can place them on the main
+timeline. You decide where each asset starts and ends.
+
+How a good hand-off is edited (guidance, use your judgement for this film):
+- Scenes play in the listed order. Each incoming scene starts while the previous one is still on
+  screen, so the two overlap; there is never a gap. Keep every scene at its full length.
+- The overlap is the hand-off window. A mask plays its reveal in native_reveal_complete_seconds;
+  when your overlap is shorter, the mask is played uniformly faster so its reveal ends exactly at
+  the end of the overlap (it is never slowed down), and it then lasts native_duration_seconds
+  divided by that speed-up. An overlap close to the native reveal keeps the mask's own motion;
+  a much shorter one makes it snap (a speed-up of more than about 2x usually looks hurried).
+  Keep at least payload.min_handoff_seconds, and leave each scene most of its time on its own. A calm, romantic film suits a longer, softer hand-off; an
+  energetic one a shorter, snappier one.
+- A hand-off mask starts together with the scene it reveals and ends once its shape has fully
+  opened (it may keep playing up to its sped-up length).
+- Length: a stated length is approximate; anything within about one second of it is fine. Do not shorten the hand-offs to the minimum just to hit the number exactly: a
+  readable, well-paced hand-off matters more than the last few tenths of a second. The film must
+  not exceed payload.max_film_seconds.
+- Music starts at 0 and spans the whole film (never longer than its source).
+
+Writing each field (the wording the editor was trained on):
+- function: what the asset contributes ("Provides one part of the film: the ...", "Supplies the
+  shaped luma matte that reveals the ...", "Provides the background music for the whole film.").
+- temporal_placement: describe the placement qualitatively (which scene it overlaps, for how much
+  of its end), then end with the exact sentence "It starts at X s and ends at Y s on the sequence
+  timeline." using the times you chose.
+- spatial_layout: scenes and masks fill the canvas, centered, with no spatial animation; music "None".
+- clip_relations: the incoming scene is layered above the outgoing scene during their overlap (and
+  above the earlier mask that revealed the outgoing scene, if any); it sits below its own mask and
+  its visibility is constrained by the luma or alpha of that matte (say "inverted" if
+  matte_inverted is true). The mask is layered above the scene it reveals and acts as its matte
+  source. Describe stacking with above/below, never with track numbers.
+- effect_behavior: "None" unless the asset needs an effect.
+
+Return ONLY {"sequence_target": "<one paragraph describing the finished film and its hand-offs>",
+"assets": [{"asset_order": int, "function": str, "temporal_placement": str, "spatial_layout": str,
+"clip_relations": str, "effect_behavior": str}, ...]} with exactly one row per asset.

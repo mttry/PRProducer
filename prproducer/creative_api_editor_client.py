@@ -20,7 +20,7 @@ class ApiEditorClient:
         self.timeout_seconds = timeout_seconds
         self.last_reasoning = ""
 
-    def infer_row(self, row: dict, max_tokens: int) -> tuple[str, str | None, int | None]:
+    def infer_row(self, row: dict, max_tokens: int, temperature: float = 0.0) -> tuple[str, str | None, int | None]:
         from semantic_case_annotation.caption_assets_shared import load_api_key
 
         messages = common_messages(row)

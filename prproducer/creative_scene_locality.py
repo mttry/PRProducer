@@ -73,8 +73,6 @@ def local_scene_payload(payload):
                 'Static source: no intrinsic playback limit; this sequence plan determines its placement and duration.')
         if discarded:
             removed['temporal_selection_provenance'].append({'asset_order': asset['asset_order'], **discarded})
-    if result.get('scene_role') == 'finale':
-        result['finale_local_timing'] = finale_timing_contract([a['acquisition'] for a in result['selected_assets']])
     return result, removed
 
 
@@ -111,15 +109,15 @@ def validate_finale_timing(assets, rows, sequence_target=None):
         row = by_order.get(entry['asset_order'], {})
         for field in ('function', 'temporal_placement', 'spatial_layout', 'clip_relations', 'effect_behavior'):
             if LATE.search(row.get(field, '')) or WAIT.search(row.get(field, '')):
-                errors.append(f"Asset {entry['asset_order']} {field} introduces a delayed finale entrance")
-        for field in ('temporal_placement', 'effect_behavior'):
-            # Exact short sentences keep two fields on one schedule; extra
-            # prose may describe function/layout, but must not reintroduce delay.
-            if row.get(field) != entry[field]:
-                errors.append(f"Asset {entry['asset_order']} (finale {entry['element']}): {field} must be exactly: {entry[field]}")
+                errors.append(f"Asset {entry['asset_order']} {field} introduces a delayed finale entrance; "
+                              "time it from the start of this sequence in seconds (e.g. enters at 0.3 s), "
+                              "not after the backdrop, the entrance window or a reveal")
+        if row and not re.search(r'\b(?:through|to|until)\s+(?:its|the|this sequence.s)\s+end\b|'
+                                 r'\bremains?\s+(?:fully\s+)?visible\b|\bholds?\b|\bfor the rest of\b',
+                                 row.get('temporal_placement', ''), re.I):
+            errors.append(f"Asset {entry['asset_order']} (finale {entry['element']}): temporal_placement must say "
+                          'it stays visible to the end of the sequence')
     if sequence_target is not None:
-        if contract['sequence_target_sentence'] not in sequence_target:
-            errors.append('sequence_target must contain: ' + contract['sequence_target_sentence'])
         if EXTERNAL.search(sequence_target) or target_delays_brand(sequence_target):
             errors.append('sequence_target delays the brand or refers outside the current sequence')
     return errors

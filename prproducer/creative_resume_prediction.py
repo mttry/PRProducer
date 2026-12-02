@@ -15,7 +15,11 @@ def predict_step(client, row, directory, max_tokens):
     marker = frozen if frozen.is_file() else repair
     request = json.loads(marker.read_text()) if marker.is_file() else None
     if request and request['input_sha256'] != row_digest(row):
-        raise ValueError('Frozen prediction input differs from replayed step input')
+        if marker is frozen:
+            raise ValueError('Frozen prediction input differs from replayed step input')
+        # A repair request only carries the rejection reason; it is a fresh sampled prediction, so a
+        # replayed input that differs (e.g. a re-rendered observation path) is still valid to repair.
+        request = dict(request, input_sha256=row_digest(row))
     if frozen.is_file():
         response = request['response']
         (directory/'prediction_reuse.json').write_text(json.dumps({
@@ -30,7 +34,15 @@ def predict_step(client, row, directory, max_tokens):
         # add_graphic_text_layer on a text step, no set_clip_motion on a logo step) was asked to fix
         # keyframe columns instead.
         error = str(request['error'])
-        if 'column' in error.lower() or 'timeSeconds' in error:
+        if 'cut off' in error or 'not valid json' in error.lower():
+            fix = ('Return complete, valid JSON. Keep every keyframe animation short: two or three keyframes '
+                   '(for example a fade from 0 to 100 over the first half second), never one keyframe per frame. ')
+        elif 'opacity' in error.lower():
+            fix = ('Write each opacity animation as one smooth fade: two or three keyframes rising from 0 '
+                   'to 100 over the first portion of the clip (and, only where the plan asks for it, one '
+                   'fade out at the end). Keep every value within 0-100, never alternate between low and '
+                   'high values, and keep finale elements at 100 until the end of the sequence. ')
+        elif 'column' in error.lower() or 'timeSeconds' in error:
             fix = 'Correct the keyframe columns so timeSeconds and values have equal-length arrays. '
         else:
             fix = ('Emit every mandatory operation for this step, including the insert operation that '
@@ -43,14 +55,14 @@ def predict_step(client, row, directory, max_tokens):
         # evidence in a user message so it actually reaches the inference API.
         actual['messages'].extend([
             {'role':'user','content':(
-                'Previous rejected prediction:\n'+request['previous_content']+'\n'
-                'The previous prediction was rejected: '+error+'. '
+                'The previous prediction for this step was rejected: '+error+'. '
                 +fix+
                 'Preserve the requested editing intent and the other operations. '
                 'Do not truncate or invent missing samples in an execution repair; output a new complete prediction. '
                 'Return the complete ToolCalls JSON for this step.')},
         ])
         (directory/'repair_input.json').write_text(json.dumps(actual,ensure_ascii=False,indent=2))
-    content,finish,tokens = client.infer_row(actual,max_tokens)
+    # A repair is a fresh sampled prediction; greedy decoding would repeat the rejected output.
+    content,finish,tokens = client.infer_row(actual,max_tokens,temperature=0.7 if request else 0.0)
     return {'content':content,'reasoning':client.last_reasoning,
             'finishReason':finish,'completionTokens':tokens}

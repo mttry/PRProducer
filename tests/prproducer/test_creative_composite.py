@@ -192,7 +192,7 @@ class CompositeTest(unittest.TestCase):
         self.assertEqual(comp.scene_handoffs(tr, 1, 3), {'entrance': [], 'exit': []})
         self.assertEqual(comp.scene_handoffs(tr, 2, 3)['entrance'], [])   # the matte is the entrance
 
-    def test_main_plan_with_masks(self):
+    def _main_setup(self):
         plan = inventory()
         comp.apply_arrangement(plan, arrangement(content_order=['seq_scene_1', 'seq_scene_2'], replace=[], add=[]),
                                {id(a): {} for s in plan['sequences'] for a in s['assets']})
@@ -200,66 +200,67 @@ class CompositeTest(unittest.TestCase):
         prepared = {}
         for it in items:
             it['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': False}}}
-            prepared[id(it)] = {'duration_seconds': 1.0, 'reveal_end_rel': .5}
-        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 1.0])
+            prepared[id(it)] = {'duration_seconds': 1.0, 'reveal_end_rel': .5, 'caption': 'ink matte',
+                                'retimed_from_seconds': 1.5, 'retime_speed_factor': 1.5}
+        lengths = {s['sequence_id']: 4.0 for s in comp.scenes_of(plan)}
         summaries = {s['sequence_id']: s['summary'] for s in arrangement()['scene_summaries']}
         main = comp.main_of(plan)
         main['assets'] = [a for a in main['assets'] if a['type'] in ('sequence', 'audio')]
-        comp.main_plan(plan, tr, timing, summaries, items, prepared)
-        types = [(a['type'], a.get('asset_class')) for a in main['assets']]
-        self.assertEqual(types, [('sequence', None)] * 3 + [('video', 'mask')] * 2 + [('audio', 'semantic')])
-        mask = main['assets'][3]
-        self.assertEqual(mask[stage.MATTE_TARGET], 2)
-        start = timing['scenes'][1]['main_start_seconds']
-        self.assertEqual(mask['_fixed_timing'], {'start_seconds': start, 'end_seconds': round(start + 1.0, 3),
-                                                 'source_in_seconds': 0.0, 'source_out_seconds': 1.0})
-        self.assertIn('luma matte', main['assets'][1]['clip_relations'])
-        self.assertTrue(main['assets'][1]['clip_relations'].startswith('Layered above the '))
-        main_steps = [s['source']['type'] + ':' + str(s['source'].get('asset_class')) for s in comp.adapt(plan)
-                      if s['sequence_id'] == 'seq_main']
-        self.assertEqual(main_steps, ['sequence:None', 'sequence:None', 'video:mask', 'sequence:None',
-                                      'video:mask', 'audio:semantic'])
+        payload = comp.main_plan_payload(plan, lengths, summaries, items, prepared, 'film', 'an 11 second film')
+        return plan, main, payload
 
-    def test_scene_after_a_matte_reveal_goes_above_that_matte(self):
-        plan = inventory()
-        comp.apply_arrangement(plan, arrangement(content_order=['seq_scene_1', 'seq_scene_2'], replace=[], add=[]),
-                               {id(a): {} for s in plan['sequences'] for a in s['assets']})
-        ink = 'ink bleed transition matte full frame black and white'
-        tr = transitions(('mask_reveal', None, ink), ('mask_reveal', None, ink))
-        tr, items = comp.planned_transitions(plan, arrangement())
-        prepared = {}
-        for it in items:
-            it['_fulfillment'] = {'result': {'compositing_decision': {'matte_channel': 'luma', 'matte_reverse': True}}}
-            prepared[id(it)] = {'duration_seconds': 1.0, 'reveal_end_rel': .5}
-        timing = comp.film_timing([s['sequence_id'] for s in comp.scenes_of(plan)], [1.0, 1.0])
-        summaries = {s['sequence_id']: s['summary'] for s in arrangement()['scene_summaries']}
-        main = comp.main_of(plan)
-        main['assets'] = [a for a in main['assets'] if a['type'] in ('sequence', 'audio')]
-        comp.main_plan(plan, tr, timing, summaries, items, prepared)
-        finale = main['assets'][2]['clip_relations']
-        self.assertTrue(finale.startswith('Layered above both the coast scene and the shaped transition mask clip '
-                                          'that revealed it'), finale)
-        self.assertIn('Sits below the shaped transition mask clip that acts as its luma matte', finale)
+    def _row(self, order, start, end, relations='None', function='Part of the film.'):
+        return {'asset_order': order, 'function': function,
+                'temporal_placement': f'Overlaps its neighbour. It starts at {start} s and ends at {end} s on the sequence timeline.',
+                'spatial_layout': 'Fills the canvas.', 'clip_relations': relations, 'effect_behavior': 'None'}
+
+    def test_main_plan_rows_validated_and_applied(self):
+        plan, main, payload = self._main_setup()
+        kinds = [(r['asset_order'], r['kind']) for r in payload['assets']]
+        self.assertEqual(kinds, [(1, 'scene'), (2, 'scene'), (3, 'scene'), (4, 'hand-off mask'), (5, 'hand-off mask'), (6, 'music')])
+        d = [r['duration_seconds'] for r in payload['assets'][:3]]
+        inc = 'Layered above the outgoing scene during their overlap; sits below the mask clip that acts as its luma matte.'
+        msk = 'Layered above the scene it reveals; acts as its luma matte source.'
+        s2 = round(d[0] - 0.8, 3); s3 = round(s2 + d[1] - 0.8, 3)
+        rows = [self._row(1, 0, d[0]), self._row(2, s2, round(s2 + d[1], 3), inc), self._row(3, s3, round(s3 + d[2], 3), inc),
+                self._row(4, s2, round(s2 + 0.9, 3), msk, 'Supplies the shaped luma matte for the hand-off.'),
+                self._row(5, s3, round(s3 + 0.9, 3), msk, 'Supplies the shaped luma matte for the hand-off.'),
+                self._row(6, 0, round(s3 + d[2], 3))]
+        value = {'sequence_target': 'film', 'assets': rows}
+        self.assertEqual(comp.validate_main_rows(value, payload, main), [])
+        comp.apply_main_rows(main, value)
+        self.assertEqual(main['assets'][1]['_fixed_timing']['start_seconds'], s2)
+        self.assertEqual(main['assets'][3]['_fixed_timing']['end_seconds'], round(s2 + 0.9, 3))
+        self.assertNotIn('_fixed_timing', main['assets'][5])
+        # A gap between scenes and a mask that does not start with its scene are rejected.
+        bad = dict(value, assets=[dict(r) for r in rows])
+        bad['assets'][1] = self._row(2, d[0] + 0.2, round(d[0] + 0.2 + d[1], 3), inc)
+        bad['assets'][3] = self._row(4, 0.1, 0.9, msk, 'Supplies the shaped luma matte for the hand-off.')
+        errors = comp.validate_main_rows(bad, payload, main)
+        self.assertTrue(any('overlap' in e for e in errors), errors)
+        self.assertTrue(any('starts together' in e for e in errors), errors)
 
     def test_finale_validator_and_title_size(self):
         plan = inventory()
         scene = plan['sequences'][2]
-        zones = comp.finale_zones(plan['film_style'])
         brand = comp.font_sentence(STYLE['brand_style'], STYLE['brand_color'])
+        hold = 'Appears early in the opening portion and remains visible through its end.'
         rows = [{'asset_order': 1, 'function': 'Background.', 'temporal_placement': 'Spans.',
                  'spatial_layout': 'Fills the canvas.', 'clip_relations': 'None', 'effect_behavior': 'None'},
-                {'asset_order': 2, 'function': 'Logo.', 'temporal_placement': 'After.',
-                 'spatial_layout': zones['logo'] + '.', 'clip_relations': 'Above.', 'effect_behavior': 'Fades in.'},
-                {'asset_order': 3, 'function': 'Brand. ' + brand, 'temporal_placement': 'After.',
-                 'spatial_layout': zones['brand'] + '.', 'clip_relations': 'Above.', 'effect_behavior': 'Fades in.'}]
+                {'asset_order': 2, 'function': 'Logo.', 'temporal_placement': hold,
+                 'spatial_layout': 'Centered, above the vertical center, with a moderate horizontal and moderate vertical extent.',
+                 'clip_relations': 'Above.', 'effect_behavior': 'Fades in briefly, then holds.'},
+                {'asset_order': 3, 'function': 'Brand. ' + brand, 'temporal_placement': hold,
+                 'spatial_layout': 'Centered, just below the logo, with a broad horizontal and short vertical extent.',
+                 'clip_relations': 'Above.', 'effect_behavior': 'Fades in briefly, then holds.'}]
         check = comp.scene_validator(scene, {'entrance': [], 'exit': []}, plan['film_style'], 1)
-        from prproducer.creative_scene_locality import finale_timing_contract
-        for entry in finale_timing_contract(scene['assets'])['elements']:
-            row = next(r for r in rows if r['asset_order'] == entry['asset_order'])
-            row.update({k: entry[k] for k in ('temporal_placement', 'effect_behavior')})
         self.assertEqual(check(rows), [])
-        rows[2]['spatial_layout'] = 'Centered horizontally, slightly below the vertical center, with a moderate horizontal and short vertical extent.'
-        self.assertTrue(any('finale brand' in e for e in check(rows)))
+        # Placement is the planner's own; only the training extent wording and an early, held entrance are required.
+        rows[2]['spatial_layout'] = 'Centered just below the logo.'
+        self.assertTrue(any('extent' in e for e in check(rows)))
+        rows[2]['spatial_layout'] = 'Centered, just below the logo, with a broad horizontal and short vertical extent.'
+        rows[2]['temporal_placement'] = 'Appears in the latter half of the sequence.'
+        self.assertTrue(any('delayed finale entrance' in e or 'visible to the end' in e for e in check(rows)))
         content = plan['sequences'][0]
         title = comp.font_sentence(STYLE['title_style'], STYLE['title_color'])
         crow = [{'asset_order': 1, 'function': 'Plate.', 'temporal_placement': 'Spans.', 'spatial_layout': 'Fills.',
