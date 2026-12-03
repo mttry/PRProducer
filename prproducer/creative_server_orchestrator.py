@@ -717,7 +717,9 @@ def run(args):
             save(directory / "input.json", row)
             phase('Editor 推理 / CoT / ToolCalls', ordinal + 1)
             from prproducer.creative_resume_prediction import predict_step
-            prediction = predict_step(client, row, directory, 4096)
+            # 8192 leaves room for a plan that asks for a dense keyframe animation; a 4096 cap cut
+            # such a prediction off mid-JSON even when the plan itself was valid.
+            prediction = predict_step(client, row, directory, 8192)
             content = prediction['content']
             save(directory / "model_output.json", prediction)
             calls, error = parse_assistant_tool_calls(content)

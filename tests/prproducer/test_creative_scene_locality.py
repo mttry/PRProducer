@@ -1,6 +1,17 @@
 import copy
 import unittest
-from prproducer.creative_scene_locality import local_scene_payload, finale_timing_contract, validate_finale_timing
+from prproducer.creative_scene_locality import local_scene_payload, validate_finale_timing
+
+
+# Model-style finale rows: entrances timed from the sequence start, every element held to the end.
+TARGET = 'The logo and brand name enter early and remain fully visible through the end.'
+
+
+def ROWS():
+    return [{'asset_order': 1, 'temporal_placement': 'Enters at 0.3 s and holds for the rest of the scene.',
+             'effect_behavior': 'Fades in over 0.4 s, then holds fully opaque.'},
+            {'asset_order': 2, 'temporal_placement': 'Enters at 0.7 s and remains visible through the end.',
+             'effect_behavior': 'Fades in over 0.4 s, then holds fully opaque.'}]
 
 
 class SceneLocalityTest(unittest.TestCase):
@@ -28,24 +39,22 @@ class SceneLocalityTest(unittest.TestCase):
     def test_conflicting_late_entrance_is_rejected(self):
         assets = [{'asset_order': 1, 'type': 'image', 'composition_role': 'foreground'},
                   {'asset_order': 2, 'type': 'text', 'composition_role': 'text'}]
-        spec = finale_timing_contract(assets)
-        rows = [{k: v for k, v in e.items() if k != 'element'} for e in spec['elements']]
-        self.assertEqual(validate_finale_timing(assets, rows, spec['sequence_target_sentence']), [])
+        rows, target = ROWS(), TARGET
+        self.assertEqual(validate_finale_timing(assets, rows, target), [])
         rows[0]['temporal_placement'] = 'Enters in the latter part of the scene.'
-        self.assertTrue(validate_finale_timing(assets, rows, spec['sequence_target_sentence']))
-        rows[0]['temporal_placement'] = spec['elements'][0]['temporal_placement']
+        self.assertTrue(validate_finale_timing(assets, rows, target))
+        rows = ROWS()
         self.assertTrue(validate_finale_timing(assets, rows,
-            spec['sequence_target_sentence'] + ' The logo appears after the background establishes.'))
+            target + ' The logo appears after the background establishes.'))
 
     def test_delayed_atmosphere_is_not_a_delayed_brand(self):
         assets = [{'asset_order': 1, 'type': 'image', 'composition_role': 'foreground'},
                   {'asset_order': 2, 'type': 'text', 'composition_role': 'text'}]
-        spec = finale_timing_contract(assets)
-        rows = [{k: v for k, v in e.items() if k != 'element'} for e in spec['elements']]
-        target = (spec['sequence_target_sentence'] +
+        rows = ROWS()
+        target = (TARGET +
                   ' The light-leak atmosphere enters after the backdrop establishes and fades out during the closing portion.')
         self.assertEqual(validate_finale_timing(assets, rows, target), [])
-        target = (spec['sequence_target_sentence'] +
+        target = (TARGET +
                   " The emblem, then 'OLIVA', then 'TRATTORIA' fade in rapidly early in the scene, "
                   "the bokeh joins after the entrance window, the completed group holds through the main body.")
         self.assertEqual(validate_finale_timing(assets, rows, target), [])
@@ -53,7 +62,7 @@ class SceneLocalityTest(unittest.TestCase):
                        ' After the backdrop establishes, the wordmark fades in.',
                        ' The brand group enters in the final portion.',
                        ' The logo appears in the next scene.']:
-            self.assertTrue(validate_finale_timing(assets, rows, spec['sequence_target_sentence'] + suffix), suffix)
+            self.assertTrue(validate_finale_timing(assets, rows, TARGET + suffix), suffix)
 
 
 if __name__ == '__main__':

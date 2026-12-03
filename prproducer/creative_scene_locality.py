@@ -1,10 +1,8 @@
-"""Local-time-only inputs and an unambiguous opening/hold contract for finales."""
+"""Local-time-only inputs and legality checks for the finale's opening/hold timing."""
 import copy
 import re
 
 VERSION = 'scene-local-opening-hold-v1'
-EFFECT = ('Fades in briefly during the opening portion of this sequence, then holds fully opaque '
-          'through the end without an exit fade.')
 LATE = re.compile(r'\b(?:in|during|towards?|near|until)\s+(?:the\s+)?(?:latter|second|last|final|closing)'
                   r'\s+(?:half|part|portion|third|section)\b', re.I)
 WAIT = re.compile(r'\b(?:after|once|until)\s+(?:the\s+)?(?:backdrop|background|entrance window|'
@@ -13,28 +11,12 @@ EXTERNAL = re.compile(r'\b(?:previous|next|following|preceding|other|first|secon
                       r'\bmain sequence\b|\bparent timeline\b', re.I)
 
 
-def finale_timing_contract(assets):
+def finale_elements(assets):
+    """(asset_order, element) for the brand group, in stacking order."""
     foregrounds = [a for a in assets if a.get('composition_role') == 'foreground']
     texts = [a for a in assets if a.get('type') == 'text']
-    entries = []
-    if foregrounds:
-        entries.append({'asset_order': foregrounds[0]['asset_order'], 'element': 'logo',
-                        'temporal_placement': 'Appears at the start of this sequence and remains visible through its end.',
-                        'effect_behavior': EFFECT})
-    for i, item in enumerate(texts):
-        predecessor = 'logo' if i == 0 else 'brand name'
-        entries.append({'asset_order': item['asset_order'], 'element': 'brand' if i == 0 else 'tagline',
-            'temporal_placement': f'Appears just after the {predecessor} begins to enter, within the opening '
-                                  'portion of this sequence, and remains visible through its end.',
-            'effect_behavior': EFFECT})
-    group = ('logo, brand name and tagline' if len(texts) > 1 else 'logo and brand name' if texts else 'logo')
-    if not texts:   # a logo-only end card (GenAD v2)
-        return {'elements': entries, 'sequence_target_sentence':
-                'The logo completes its entrance in the opening portion of this sequence '
-                'and remains fully visible through its end.'}
-    return {'elements': entries, 'sequence_target_sentence':
-            f'The {group} complete their entrances in the opening portion of this sequence '
-            'and remain fully visible through its end.'}
+    return ([(foregrounds[0]['asset_order'], 'logo')] if foregrounds else []) + \
+           [(t['asset_order'], 'brand' if i == 0 else 'tagline') for i, t in enumerate(texts)]
 
 
 def local_scene_payload(payload):
@@ -103,19 +85,18 @@ def target_delays_brand(sequence_target):
 
 def validate_finale_timing(assets, rows, sequence_target=None):
     errors = []
-    contract = finale_timing_contract(assets)
     by_order = {a['asset_order']: a for a in rows}
-    for entry in contract['elements']:
-        row = by_order.get(entry['asset_order'], {})
+    for order, element in finale_elements(assets):
+        row = by_order.get(order, {})
         for field in ('function', 'temporal_placement', 'spatial_layout', 'clip_relations', 'effect_behavior'):
             if LATE.search(row.get(field, '')) or WAIT.search(row.get(field, '')):
-                errors.append(f"Asset {entry['asset_order']} {field} introduces a delayed finale entrance; "
+                errors.append(f"Asset {order} {field} introduces a delayed finale entrance; "
                               "time it from the start of this sequence in seconds (e.g. enters at 0.3 s), "
                               "not after the backdrop, the entrance window or a reveal")
         if row and not re.search(r'\b(?:through|to|until)\s+(?:its|the|this sequence.s)\s+end\b|'
                                  r'\bremains?\s+(?:fully\s+)?visible\b|\bholds?\b|\bfor the rest of\b',
                                  row.get('temporal_placement', ''), re.I):
-            errors.append(f"Asset {entry['asset_order']} (finale {entry['element']}): temporal_placement must say "
+            errors.append(f"Asset {order} (finale {element}): temporal_placement must say "
                           'it stays visible to the end of the sequence')
     if sequence_target is not None:
         if EXTERNAL.search(sequence_target) or target_delays_brand(sequence_target):

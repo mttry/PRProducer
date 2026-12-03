@@ -122,7 +122,7 @@ Return only one valid JSON object, without markdown:
                  "finale_background": "continue_last | brand_backdrop"},
   "sequences": [
     {"sequence_id": "seq_scene_1", "sequence_name": "<short scene name>", "scene_role": "content",
-     "target_seconds": <3 to 4.5>, "assets": [ <items> ]},
+     "target_seconds": <seconds>, "assets": [ <items> ]},
     {"sequence_id": "seq_scene_2", "sequence_name": "<short scene name>", "scene_role": "content",
      "assets": [ <items> ]},
     {"sequence_id": "seq_finale", "sequence_name": "Finale", "scene_role": "finale",
@@ -141,7 +141,7 @@ Every item uses exactly these keys, with inapplicable ones null:
  "source_asset_id": null, "source_sequence_id": "<scene sequence_id for sequence items, else null>",
  "prompt": "<English generation prompt or null>", "query": "<English retrieval query or null>",
  "text_content": "<exact displayed text or null>", "usage_scope": "group | global"}
-Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen, from 3 to 4.5 seconds. Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film's total follows the length the request states; when it gives none, plan a short film of about ten to twelve seconds.
+Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen (a few seconds; long enough for its title or brand group to be read). Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film's total follows the length the request states; when it gives none, plan a short film of about ten to twelve seconds.
 Hand-off masks in the main sequence additionally carry "matte_target": <asset_order of the incoming scene's sequence item>; no other item has that key.
 
 <!-- slot: arrangement -->
@@ -196,12 +196,12 @@ entrance and exit recipes with the exact training sentences:
   Keep the training sentence format at the end of function, with the chosen color name and hex.
   When the title region crosses both dark and bright footage, describe a subtle contrasting
   Drop Shadow in effect_behavior; keep the original lettering visible and preserve its animation.
-  Place content-scene titles in the given title region (title_region_phrase) in
-  spatial_layout, in the empty part of the footage rather than over the subject.
-- Text size: the training plans use these extents; a title is a large, bold headline, so describe
-  every content-scene title with title_extent_phrase (in training this wording means glyphs about
-  a tenth of the frame tall and most of its width). Never describe a title as "moderate
-  horizontal and short vertical": in training that is small caption text.
+  Place content-scene titles in the given title region (title_region_phrase), described in
+  your own words in spatial_layout, in the empty part of the footage rather than over the subject.
+- Text size: a content-scene title is a large, bold headline. State its extent in
+  spatial_layout with the usual extent words (narrow/moderate/broad horizontal,
+  short/moderate/tall vertical), sized as a headline: in training, glyphs about a tenth of the
+  frame tall spanning most of its width; caption-sized text reads as a subtitle, not a title.
 Decorative effects (composition_role effect) are quiet ambient layers, never the focus:
 - clip_relations: layered directly above the full-frame plate and below every title, logo,
   object and text item (they are inserted right after the plate).
@@ -253,7 +253,7 @@ How a good hand-off is edited (guidance, use your judgement for this film):
   the end of the overlap (it is never slowed down), and it then lasts native_duration_seconds
   divided by that speed-up. An overlap close to the native reveal keeps the mask's own motion;
   a much shorter one makes it snap (a speed-up of more than about 2x usually looks hurried).
-  Keep at least payload.min_handoff_seconds, and leave each scene most of its time on its own. A calm, romantic film suits a longer, softer hand-off; an
+  Keep at least payload.min_handoff_seconds, and leave each scene most of its time on its own. A calm, slow-paced film suits a longer, softer hand-off; an
   energetic one a shorter, snappier one.
 - A hand-off mask starts together with the scene it reveals and ends once its shape has fully
   opened (it may keep playing up to its sped-up length).

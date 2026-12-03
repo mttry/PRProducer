@@ -139,7 +139,7 @@ class CompositeTest(unittest.TestCase):
                          [(0.0, 3.5), (2.9, 6.4), (5.8, 10.3)])
         self.assertEqual(t['film_seconds'], 10.3)
         with self.assertRaises(ValueError):
-            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [2.5, 4.0, 4.0])   # scene too short
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [0.5, 4.0, 4.0])   # overlap not shorter than scene
         with self.assertRaises(ValueError):
             comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [4.5, 4.5, 4.5])   # film longer than 12 s
         with self.assertRaises(ValueError):
@@ -154,8 +154,10 @@ class CompositeTest(unittest.TestCase):
         del scenes[0]['target_seconds']
         self.assertTrue(any('every scene sequence or for none' in e
                             for e in comp.validate_composite_acquisition(plan, REQUEST)))
-        scenes[0]['target_seconds'] = 6
-        self.assertTrue(any('3 to 4.5' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
+        scenes[0]['target_seconds'] = 6     # scene length is the planner's choice
+        self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
+        scenes[0]['target_seconds'] = 0
+        self.assertTrue(any('positive' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
 
     def test_arrangement_layer_order(self):
         plan = inventory()

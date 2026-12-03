@@ -33,11 +33,19 @@ TITLE_REGIONS = {'lower-center': 'centered horizontally in the lower region',
 
 # Finale (user, 10-28): a logo/intro end card - one centred brand group over either the last content
 # scene's footage (softened in preprocessing) or its own generated backdrop, revealed by a matte.
-# Each zone is the placement-and-size sentence the planner copies into spatial_layout.
-# Sizes follow the training wording -> text ink size (text_size/aggregate.py, 38,177 text layers):
+# Sizes follow the training wording -> text ink size (38,177 text layers):
 # "moderate horizontal and short vertical" = median 7.5 % tall (caption text);
 # "broad horizontal and short vertical" = median 10 % tall, 77 % wide (headline).
-TITLE_EXTENT = 'a broad horizontal and short vertical extent'
+# Content titles: the planner words the position and the extent itself; the check only asks that the
+# position names the chosen region and that the extent is a headline, not caption-sized text.
+REGION_WORDS = {'lower-center': (r'\b(?:lower|bottom)', r'\bcent(?:er|re|ered|red)\b|\bmiddle\b'),
+                'lower-left': (r'\b(?:lower|bottom)', r'\bleft\b'),
+                'upper-left': (r'\b(?:upper|top)', r'\bleft\b'),
+                'lower-right': (r'\b(?:lower|bottom)', r'\bright\b'),
+                'upper-right': (r'\b(?:upper|top)', r'\bright\b'),
+                'center': (r'\bcent(?:er|re|ered|red)\b|\bmiddle\b',)}
+CAPTION_EXTENT = re.compile(r'\b(?:narrow|small|compact|slim)\s+horizontal|'
+                            r'\bmoderate\s+horizontal\s+and\s+short\s+vertical', re.I)
 FINALE_BELOW = re.compile(r'\b(?:below|beneath|under(?:neath)?)\s+(?!(?:the\s+)?(?:vertical\s+|horizontal\s+)?'
                           r'(?:cent(?:er|re)|middle|midline|frame|canvas)\b)', re.I)
 EXTENT_WORDS = re.compile(r'(?:narrow|moderate|broad|compact|small|large|wide|medium|slim)\s+horizontal', re.I)
@@ -226,8 +234,8 @@ def validate_composite_acquisition(plan, request):
         errors.append('Give target_seconds for every scene sequence or for none')
     for s in given:
         v = s['target_seconds']
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not 3.0 <= v <= 4.5:
-            errors.append(f"{s['sequence_id']}: target_seconds must be a number from 3 to 4.5")
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
+            errors.append(f"{s['sequence_id']}: target_seconds must be a positive number of seconds")
     scene_ids = {s['sequence_id']: s['scene_role'] for s in seqs if s['scene_role'] != 'main'}
     refs = [a.get('source_sequence_id') for a in main['assets'] if a.get('type') == 'sequence']
     if sorted(refs) != sorted(scene_ids):
@@ -554,8 +562,8 @@ def film_timing(scene_ids, overlaps=None, explicit_seconds=None, scene_seconds=N
     """Scene lengths come from the plan (scene_seconds, one per scene, written by AssetCollector).
 
     Without them the film falls back to equal scenes (TARGET_FILM_SECONDS, or the requested
-    duration). This function only checks legality: 3-4.5 s per scene, every overlap shorter than
-    the scenes it joins, and a film no longer than MAX_FILM_SECONDS.
+    duration). This function only checks legality: positive scene lengths, every overlap shorter
+    than the scenes it joins, and a film no longer than MAX_FILM_SECONDS.
     """
     n = len(scene_ids)
     overlaps = list(overlaps) if overlaps is not None else [HANDOFF_SECONDS] * (n - 1)
@@ -564,14 +572,14 @@ def film_timing(scene_ids, overlaps=None, explicit_seconds=None, scene_seconds=N
             raise ValueError(f'Plan gives {len(scene_seconds)} scene durations for {n} scenes')
         lengths = [round(float(x), 3) for x in scene_seconds]
     elif explicit_seconds is None:
-        lengths = [min(4.5, max(3.0, round((TARGET_FILM_SECONDS + sum(overlaps)) / n, 3)))] * n
+        lengths = [round((TARGET_FILM_SECONDS + sum(overlaps)) / n, 3)] * n
     else:
         if not 0 < explicit_seconds <= MAX_FILM_SECONDS:
             raise ValueError(f'Requested duration {explicit_seconds}s exceeds {MAX_FILM_SECONDS}s')
         lengths = [round((explicit_seconds + sum(overlaps)) / n, 3)] * n
     for value in lengths:
-        if not 3.0 <= value <= 4.5:
-            raise ValueError(f'Scene length {value}s is outside 3-4.5 s')
+        if not value > 0:
+            raise ValueError(f'Scene length {value}s is not positive')
     for index, overlap in enumerate(overlaps):
         if overlap >= min(lengths[index], lengths[index + 1]):
             raise ValueError(f'Overlap {overlap}s at cut {index + 1} is not shorter than its scenes')
@@ -696,11 +704,12 @@ def scene_validator(scene, handoffs, style, plate_order, zones=None, title_contr
                 if title_contrast and title_contrast.get('mixed_luminance') and not re.search(
                         r'\b(shadow|outline|stroke)\b', row['effect_behavior'], re.I):
                     errors.append(f"Asset {t['asset_order']} (title): mixed bright/dark background requires a subtle contrasting shadow or outline")
-                if phrase.lower() not in row['spatial_layout'].lower():
+                layout = row['spatial_layout']
+                if not all(re.search(w, layout, re.I) for w in REGION_WORDS[style['title_region']]):
                     errors.append(f"Asset {t['asset_order']} (title): spatial_layout must place it {phrase}")
-                if TITLE_EXTENT not in row['spatial_layout'].lower():
-                    errors.append(f"Asset {t['asset_order']} (title): spatial_layout must give the title "
-                                  f'{TITLE_EXTENT} (a headline, not caption text)')
+                if not EXTENT_WORDS.search(layout) or CAPTION_EXTENT.search(layout):
+                    errors.append(f"Asset {t['asset_order']} (title): spatial_layout must state the title's "
+                                  'extent as a headline (horizontal and vertical extent words), not caption text')
         else:
             from prproducer.creative_scene_locality import validate_finale_timing
             errors.extend(validate_finale_timing(scene['assets'], rows))
@@ -1277,7 +1286,6 @@ def collect(query, case_id, output_dir, db, *, width=1920, height=1080, fps=24, 
                                       style['title_style'], style['brand_color']),
                                   'title_region_phrase': TITLE_REGIONS[scene_title_region(
                                       scenes, scene, style)],
-                                  'title_extent_phrase': TITLE_EXTENT,
                                   'effect_family': style['effect_family']},
                    'scene_timing': dict(scene_timing[scene['sequence_id']]),
                    'scene_handoffs': {k: [{'recipe': s['recipe'], 'field': s['field'], 'sentence': s['sentence']}

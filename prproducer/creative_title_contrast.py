@@ -66,36 +66,46 @@ def background_evidence(path, region, directory):
 
 
 def validate_choice(value, scene, evidence):
-    from semantic_case_annotation.add_text_font_color_to_plan import valid_hex
+    """Legality only: the model writes each title's function and effect_behavior itself."""
+    from semantic_case_annotation.add_text_font_color_to_plan import SENTENCE_ANY_CASE, valid_hex
     if not isinstance(value, dict): return ['Return a JSON object']
     rows = value.get('titles') or []
-    wanted = [a['asset_order'] for a in scene['assets'] if a['type'] == 'text']
-    if sorted(r.get('asset_order', -1) for r in rows) != sorted(wanted): return ['Each existing title exactly once']
+    texts = {a['asset_order']: a for a in scene['assets'] if a['type'] == 'text'}
+    if sorted(r.get('asset_order', -1) for r in rows) != sorted(texts): return ['Each existing title exactly once']
     errors = []
     if not isinstance(value.get('sequence_target'), str) or not value['sequence_target'].strip(): errors.append('sequence_target is required')
     for r in rows:
-        if not valid_hex(r.get('fill_color')): errors.append('fill_color must be #RRGGBB')
-        if r.get('protection') not in ('none', 'dark_shadow', 'light_shadow'): errors.append('Invalid protection')
-        elif evidence.get('mixed_luminance') and r['protection'] == 'none': errors.append('Mixed dark/bright title region requires a subtle contrasting shadow')
+        order = r['asset_order']
+        if not valid_hex(r.get('fill_color')): errors.append(f'Asset {order}: fill_color must be #RRGGBB'); continue
+        if r.get('protection') not in ('none', 'dark_shadow', 'light_shadow'): errors.append(f'Asset {order}: invalid protection')
+        elif evidence.get('mixed_luminance') and r['protection'] == 'none':
+            errors.append(f'Asset {order}: mixed dark/bright title region requires a subtle contrasting shadow')
+        function, effect = r.get('function'), r.get('effect_behavior')
+        if not isinstance(function, str) or not isinstance(effect, str) or not effect.strip():
+            errors.append(f'Asset {order}: return the revised function and effect_behavior strings'); continue
+        old = SENTENCE_ANY_CASE.search(texts[order].get('function', ''))
+        style = old.group('style').strip().lower() if old else ''
+        problem = typography_error(function, style)
+        if problem: errors.append(f'Asset {order}: {problem}')
+        else:
+            new = SENTENCE_ANY_CASE.search(function)
+            if new.group('hex').upper() != r['fill_color'].upper():
+                errors.append(f"Asset {order}: function must name the chosen fill_color {r['fill_color']}")
+        has_shadow = bool(re.search(r'\b(shadow|outline|stroke)\b', effect, re.I))
+        if r.get('protection') in ('dark_shadow', 'light_shadow') and not has_shadow:
+            errors.append(f'Asset {order}: effect_behavior must describe the chosen shadow')
+        if r.get('protection') == 'none' and has_shadow:
+            errors.append(f'Asset {order}: protection none, but effect_behavior describes a shadow')
     return errors
 
 
 def apply_choice(scene, value):
-    from semantic_case_annotation.add_text_font_color_to_plan import SENTENCE_ANY_CASE, sentence
     choices = {r['asset_order']: r for r in value['titles']}
     for asset in scene['assets']:
         if asset['type'] != 'text': continue
         choice = choices[asset['asset_order']]
-        match = SENTENCE_ANY_CASE.search(asset['function'])
-        if not match: raise ValueError('Existing title lacks its training typography sentence')
-        asset['function'] = asset['function'][:match.start()].rstrip() + ' ' + sentence(
-            match.group('style').strip().lower(), choice['fill_color'])
-        if choice['protection'] != 'none':
-            base = re.sub(r'^\s*None(?: beyond[^;.]+)?[;.]?\s*', '', asset['effect_behavior'], flags=re.I).strip()
-            color = 'black (#000000)' if choice['protection'] == 'dark_shadow' else 'white (#FFFFFF)'
-            shadow = (f'For readability over the mixed-brightness footage, apply a subtle {color} Drop Shadow '
-                      'with a small offset and restrained softness. Keep the original lettering visible together with its shadow.')
-            asset['effect_behavior'] = (base.rstrip('.') + '. ' if base else '') + shadow
+        asset['function'] = choice['function'].strip()
+        asset['effect_behavior'] = choice['effect_behavior'].strip()
         tag_title_asset(asset)
     scene['sequence_target'] = value['sequence_target'].strip()
 
@@ -130,7 +140,11 @@ def revise_scene(scene, plan, prepared, directory):
     evidence = background_evidence(prepared[id(plate)]['path'], style['title_region'], directory)
     system = ('You revise ONLY editable-title colors and subtle readability shadows in an already frozen scene. '
         + GUIDANCE + ' Return ONLY JSON {"sequence_target": string, "titles": [{"asset_order": integer, '
-        '"fill_color": "#RRGGBB", "protection": "none|dark_shadow|light_shadow"}]}. '
+        '"fill_color": "#RRGGBB", "protection": "none|dark_shadow|light_shadow", '
+        '"function": string, "effect_behavior": string}]}. '
+        'function and effect_behavior are the title\'s full revised fields: keep their wording except '
+        'for the colour in the closing font sentence and, when you add protection, a description of '
+        'the shadow in effect_behavior. '
         'Rewrite the supplied sequence_target only to reflect these title color/shadow decisions. '
         'Preserve every other visual fact, subject, wording, placement, scale, timing and effect. '
         'Do not change the exact on-screen text or select/reject/acquire any sources.')

@@ -18,7 +18,7 @@ class TitleContrastTest(unittest.TestCase):
                  'temporal_placement': 'Holds throughout.', 'spatial_layout': 'Fills the canvas.',
                  'clip_relations': 'Above the backdrop.', 'effect_behavior': 'None'} for i in (1, 2)]
         rows[1]['function'] = "Displays the title. Set in a medium sans-serif typeface, white (#FFFFFF)."
-        rows[1]['spatial_layout'] = composite.TITLE_REGIONS['upper-left'] + '. ' + composite.TITLE_EXTENT
+        rows[1]['spatial_layout'] = 'In the upper-left area of the frame, with a broad horizontal and short vertical extent.'
         check = composite.scene_validator(scene, {'entrance': [], 'exit': []}, style, 1)
         self.assertEqual(check(rows), [])
         mixed_check = composite.scene_validator(scene, {'entrance': [], 'exit': []}, style, 1,
@@ -40,18 +40,22 @@ class TitleContrastTest(unittest.TestCase):
              'effect_behavior': 'None beyond the described reveal; the lettering stays fully opaque.'}]}
         original = copy.deepcopy(scene)
         response = {'sequence_target': 'A white title with a light dark shadow over water.',
-                    'titles': [{'asset_order': 2, 'fill_color': '#FFFFFF', 'protection': 'dark_shadow'}]}
+                    'titles': [{'asset_order': 2, 'fill_color': '#FFFFFF', 'protection': 'dark_shadow',
+                                'function': 'Displays the title. Set in a medium sans-serif typeface, white (#FFFFFF).',
+                                'effect_behavior': 'The lettering stays fully opaque with a subtle black Drop Shadow.'}]}
         self.assertEqual(validate_choice(response, scene, {'mixed_luminance': True}), [])
         bad = copy.deepcopy(response); bad['titles'][0]['protection'] = 'none'
+        self.assertTrue(validate_choice(bad, scene, {'mixed_luminance': True}))
+        bad = copy.deepcopy(response); bad['titles'][0]['fill_color'] = '#000000'
+        self.assertTrue(validate_choice(bad, scene, {'mixed_luminance': True}))
+        bad = copy.deepcopy(response); bad['titles'][0]['effect_behavior'] = 'Fully opaque.'
         self.assertTrue(validate_choice(bad, scene, {'mixed_luminance': True}))
         apply_choice(scene, response)
         self.assertEqual(scene['assets'][0], original['assets'][0])
         for key in ('temporal_placement', 'spatial_layout', 'clip_relations', 'text_content'):
             self.assertEqual(scene['assets'][1][key], original['assets'][1][key])
-        self.assertTrue(scene['assets'][1]['function'].endswith('white (#FFFFFF).'))
-        self.assertIn('Drop Shadow', scene['assets'][1]['effect_behavior'])
-        self.assertIn('fully opaque', scene['assets'][1]['effect_behavior'])
-        self.assertNotIn('None beyond', scene['assets'][1]['effect_behavior'])
+        self.assertEqual(scene['assets'][1]['function'], response['titles'][0]['function'])
+        self.assertEqual(scene['assets'][1]['effect_behavior'], response['titles'][0]['effect_behavior'])
 
     def test_background_samples_detect_dark_and_bright_title_span(self):
         import numpy as np
