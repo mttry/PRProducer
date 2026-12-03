@@ -144,8 +144,8 @@ original artwork, subject and composition instead; do not mention watermarks.
 
 Represent all requested text as separate `type: text` items with
 `text_content`, leaving its typography, placement and timing to the Editor.
-For an explicitly requested letter-shaped logo such as M, the letter is the
-logo artwork itself and may be specified in the image prompt, but no extra
-lettering or greeting may be baked into that image. An M emblem and
-"Happy New Year" therefore require an image item for the emblem and separate
-text item(s) for the greeting.
+When the request asks for a letter-shaped logo, that letter is the logo artwork
+itself and may be specified in the image prompt, but no other lettering may be
+baked into that image. A request for an emblem together with a line of wording
+therefore needs an image item for the emblem and separate text item(s) for the
+wording.

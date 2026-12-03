@@ -16,7 +16,7 @@ inside it, without losing the surrounding composition.
 | AssetCollector — concept extraction, retrieval, generation | `asset_library/plan.py`, `retrieve.py`, `generate.py`, `image_matting.py`, `video_matting.py` | `retrieve.py` queries a local FTS5+vector catalog and optional stock APIs; `generate.py` covers T2I/T2V and Gemini image generation. |
 | AssetCollector — captioning | `semantic_case_annotation/pipeline.py`, `prproducer/creative_caption_input.py`, `prproducer/creative_audio_caption_gemini.py` | Visual captions from a VLM, audio captions from Gemini. |
 | AssetCollector — organisation | `prproducer/creative_composite.py`, `creative_two_stage.py`, `creative_asset_grounding.py`, `creative_temporal_sources.py` | Builds the nested sequence hierarchy and freezes per-step captions. |
-| EditPlanner — guidance | `prproducer/creative_global_guidance.py`, `creative_layout_playbook.py` | Sequence-level intent, layout and style guidance. |
+| EditPlanner — film-level decisions | `prproducer/creative_composite.py` (`plan_main_sequence`, `scene_validator`), `creative_scene_locality.py` | Places the scenes on the main timeline, chooses the hand-off overlaps, and keeps each scene plan local to its own clock. |
 | EditPlanner — step plan | `creative_two_stage.py` (`plan_selected`), `asset_library/plan.py` (`system_prompt('five-fields')`) | Produces the five-field per-item intent for each step. |
 | PREditor | `prproducer/creative_resume_prediction.py`, `qwen35_vllm_eval_client.py`, `schemas/tool_schema_v3/` | Predicts one tool call per step; `creative_api_editor_client.py` runs an API model instead. |
 | ToolExecutor | `prproducer/creative_server_orchestrator.py`, `clip_track_state.py`, `creative_v3_l1_execution.py` | Applies calls, validates state invariants, writes per-step evidence. |
@@ -29,7 +29,7 @@ Scene hand-offs follow the same three-way split as every other asset. **AssetCol
 
 ## Timing
 
-Scene lengths are planned, not budgeted by rule. **AssetCollector** writes `target_seconds` (3 to 4.5 s) on every scene sequence; consecutive scenes overlap by their hand-off mask, and the film totals about 11 s unless the request states a length. `film_timing` in `prproducer/creative_composite.py` only checks legality (3-4.5 s per scene, every overlap shorter than its scenes, at most 12 s in total) and falls back to equal scenes when the plan gives no durations. **EditPlanner** then writes each clip's temporal placement inside its scene, and **PREditor** predicts the clip start/end and source in/out.
+Scene lengths are planned, not budgeted by rule. **AssetCollector** writes `target_seconds` on every scene sequence and **EditPlanner** chooses each hand-off overlap when it places the scenes on the main timeline. `film_timing` in `prproducer/creative_composite.py` only lays those numbers out and checks legality: every scene positive, every overlap shorter than the scenes it joins, and at most 12 s in total. There is no default scene length and no rule-written fallback. **EditPlanner** then writes each clip's temporal placement inside its scene, and **PREditor** predicts the clip start/end and source in/out.
 
 ## One episode
 

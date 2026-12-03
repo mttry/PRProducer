@@ -188,6 +188,16 @@ interrupted run can be resumed with `--resume`. Setting `CREATIVE_EDITOR_MODEL` 
 with an API model (the *Ours + DS Editor* setting above). Opening the result in Premiere Pro
 requires the UXP helpers in [`data_pipeline/prproj_reader/`](data_pipeline/prproj_reader/).
 
+### Reproducibility
+
+The same instruction does not produce the same film twice, and will not reproduce the films shown
+in the paper. Retrieval queries a live stock API whose results change over time, image and video
+generation is sampled without a fixed seed, the planning endpoints are not bit-reproducible even
+at temperature 0, and a rejected prediction is re-sampled at a higher temperature, after which the
+run diverges. What *is* reproducible is a run directory: `creative_plan.json` and
+`prepared_assets.json` freeze the assets and the plan, each step's prediction is checkpointed, and
+`render --resume` replays them.
+
 ## Training
 
 PREditor is Qwen3.5-9B fine-tuned with LoRA (rank 8, alpha 32) using

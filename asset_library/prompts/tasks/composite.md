@@ -141,7 +141,7 @@ Every item uses exactly these keys, with inapplicable ones null:
  "source_asset_id": null, "source_sequence_id": "<scene sequence_id for sequence items, else null>",
  "prompt": "<English generation prompt or null>", "query": "<English retrieval query or null>",
  "text_content": "<exact displayed text or null>", "usage_scope": "group | global"}
-Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen (a few seconds; long enough for its title or brand group to be read). Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, and the film's total follows the length the request states; when it gives none, plan a short film of about ten to twelve seconds.
+Every scene sequence (content and finale) carries "target_seconds": how long that scene stays on screen (a few seconds; long enough for its title or brand group to be read). Give the scene that carries the most text or the brand finale more time; the scenes overlap by the hand-off, so the film runs shorter than their sum. Follow the length the request states; when it gives none, plan a short film of about ten to twelve seconds.
 Hand-off masks in the main sequence additionally carry "matte_target": <asset_order of the incoming scene's sequence item>; no other item has that key.
 
 <!-- slot: arrangement -->
@@ -180,13 +180,11 @@ The global brief, parent placement times and free-text selection reasons are exc
 from this local planning request. For static images/text there is no source-duration limit:
 determine their timeline presence here, not from earlier source-selection placement advice.
 
-scene_timing gives this scene's fixed length and its hand-off windows: the entrance happens in
-the first portion of the clip and the exit in the final portion. scene_handoffs gives the
-entrance and exit recipes with the exact training sentences:
-- Put each entrance/exit sentence on the full-frame plate (composition_role background), in the
-  field it names. When a field carries both an entrance and an exit, write the entrance sentence,
-  then the exit sentence. With no recipe, the plate simply holds.
-- The plate spans the whole scene from its start to its end.
+scene_timing gives this scene's planned length and its hand-off windows: entrance_seconds is the
+overlap during which the previous scene is still on screen, exit_seconds the overlap in which the
+next one arrives. Both are revealed by a matte in the main sequence, so this scene itself needs no
+entrance or exit animation.
+- The plate spans the whole scene from its start to its end and simply holds.
 - In CONTENT scenes, text and decorative layers sit over the plate: they appear after the entrance window has
   passed and end before the exit window begins; they stay fully inside the canvas.
 - Timing of titles and brand elements: state in temporal_placement when each one appears and when it ends, in seconds on this scene's local clock. A title must stay long enough to be read in full (about one second for every three words, never under 1.5 s) and, in a finale, the brand group keeps most of the scene after it appears. Stay inside the scene's hand-off windows.

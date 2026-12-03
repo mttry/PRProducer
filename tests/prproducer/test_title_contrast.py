@@ -19,9 +19,9 @@ class TitleContrastTest(unittest.TestCase):
                  'clip_relations': 'Above the backdrop.', 'effect_behavior': 'None'} for i in (1, 2)]
         rows[1]['function'] = "Displays the title. Set in a medium sans-serif typeface, white (#FFFFFF)."
         rows[1]['spatial_layout'] = 'In the upper-left area of the frame, with a broad horizontal and short vertical extent.'
-        check = composite.scene_validator(scene, {'entrance': [], 'exit': []}, style, 1)
+        check = composite.scene_validator(scene, style, 1)
         self.assertEqual(check(rows), [])
-        mixed_check = composite.scene_validator(scene, {'entrance': [], 'exit': []}, style, 1,
+        mixed_check = composite.scene_validator(scene, style, 1,
                                                 title_contrast={'mixed_luminance': True})
         self.assertTrue(mixed_check(rows))
         rows[1]['effect_behavior'] = 'A subtle black Drop Shadow keeps the original lettering readable.'
@@ -64,7 +64,7 @@ class TitleContrastTest(unittest.TestCase):
         pixels = np.zeros((108, 192, 3), dtype=np.uint8); pixels[:, 80:] = 255
         with tempfile.TemporaryDirectory(prefix='title-evidence-', dir='/data') as tmp:
             root = Path(tmp); source = root/'source.mp4'; source.write_bytes(b'unchanged-source')
-            with patch('prproducer.creative_art_finale.media_frame', return_value=Image.fromarray(pixels)) as frames:
+            with patch('prproducer.media_frame.media_frame', return_value=Image.fromarray(pixels)) as frames:
                 evidence = background_evidence(source, 'upper-left', root)
                 self.assertTrue(evidence['mixed_luminance'])
                 self.assertEqual(frames.call_count, 3)

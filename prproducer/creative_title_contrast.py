@@ -34,7 +34,7 @@ def typography_error(function, style):
 
 def background_evidence(path, region, directory):
     import numpy as np
-    from prproducer.creative_art_finale import media_frame
+    from prproducer.media_frame import media_frame
     from prproducer.creative_two_stage import save
     path, directory = Path(path), Path(directory)
     stat = path.stat()

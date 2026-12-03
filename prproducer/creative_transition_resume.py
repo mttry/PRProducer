@@ -63,7 +63,6 @@ def transition_policy(root):
         'asset_library/alpha_validation.py', 'asset_library/background_crop.py',
         'asset_library/image_matting.py', 'asset_library/video_matting.py',
         'asset_library/plan.py', 'asset_library/retrieve.py',
-        'asset_library/prompts/composite_handoff_recipes.json',
         'semantic_case_annotation/caption_assets_qwen36.py',
         'semantic_case_annotation/caption_assets_shared.py',
         'semantic_case_annotation/pipeline.py',

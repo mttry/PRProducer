@@ -41,9 +41,12 @@ def inventory(mode='continue_last'):
     style = dict(STYLE, finale_background=mode)
     return {'case_id': 'comp_02', 'final_sequence_id': 'seq_main', 'film_style': style,
             'sequences': [
-                {'sequence_id': 'seq_scene_1', 'sequence_name': 'Mountains', 'scene_role': 'content', 'assets': s1},
-                {'sequence_id': 'seq_scene_2', 'sequence_name': 'Coast', 'scene_role': 'content', 'assets': s2},
-                {'sequence_id': 'seq_finale', 'sequence_name': 'Finale', 'scene_role': 'finale', 'assets': finale},
+                {'sequence_id': 'seq_scene_1', 'sequence_name': 'Mountains', 'scene_role': 'content',
+                 'target_seconds': 3.5, 'assets': s1},
+                {'sequence_id': 'seq_scene_2', 'sequence_name': 'Coast', 'scene_role': 'content',
+                 'target_seconds': 3.5, 'assets': s2},
+                {'sequence_id': 'seq_finale', 'sequence_name': 'Finale', 'scene_role': 'finale',
+                 'target_seconds': 4.5, 'assets': finale},
                 {'sequence_id': 'seq_main', 'sequence_name': 'Main', 'scene_role': 'main', 'assets': main}]}
 
 
@@ -116,34 +119,24 @@ class CompositeTest(unittest.TestCase):
         plan['sequences'][0]['assets'].append(item(4, 'video', 'effect', 'mask', query='ink matte'))
         self.assertTrue(comp.validate_composite_acquisition(plan, REQUEST))
 
-    def test_timing_with_per_cut_overlaps(self):
-        t = comp.film_timing(['a', 'b', 'c'])
-        self.assertEqual(t['film_seconds'], 11.0)
-        self.assertEqual([(s['main_start_seconds'], s['main_end_seconds']) for s in t['scenes']],
-                         [(0.0, 4.0), (3.5, 7.5), (7.0, 11.0)])
-        t = comp.film_timing(['a', 'b', 'c'], [1.2, 0.6])   # scenes lengthen so the film stays ~11 s
-        self.assertEqual(t['scenes'][0]['duration_seconds'], 4.267)
-        self.assertEqual([(s['entrance_seconds'], s['exit_seconds']) for s in t['scenes']],
-                         [(0.5, 1.2), (1.2, 0.6), (0.6, 0.0)])
-        self.assertAlmostEqual(t['film_seconds'], 11.0, places=2)
-        with self.assertRaises(ValueError):
-            comp.film_timing(['a', 'b', 'c'], None, 13.0)
-        finale = comp.scene_durations(inventory()['sequences'][2], t['scenes'][2])
-        self.assertEqual(finale[2], {'min': comp.MIN_TEXT_SECONDS, 'max': round(4.267 - 0.6 - 0.0 - 0.2, 3)})
-        self.assertEqual(finale[1], {'min': 4.267, 'max': 4.267})
-
-    def test_film_timing_uses_planned_scene_seconds(self):
-        t = comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [3.5, 3.5, 4.5])
+    def test_film_timing_lays_out_the_planned_scenes(self):
+        t = comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], [3.5, 3.5, 4.5])
         self.assertEqual([s['duration_seconds'] for s in t['scenes']], [3.5, 3.5, 4.5])
         self.assertEqual([(s['main_start_seconds'], s['main_end_seconds']) for s in t['scenes']],
                          [(0.0, 3.5), (2.9, 6.4), (5.8, 10.3)])
+        # The first scene opens the film, so only the later scenes have an entrance overlap.
+        self.assertEqual([(s['entrance_seconds'], s['exit_seconds']) for s in t['scenes']],
+                         [(0.0, 0.6), (0.6, 0.6), (0.6, 0.0)])
         self.assertEqual(t['film_seconds'], 10.3)
+        finale = comp.scene_durations(inventory()['sequences'][2], t['scenes'][2])
+        self.assertEqual(finale[2], {'min': comp.MIN_TEXT_SECONDS, 'max': round(4.5 - 0.6 - 0.0 - 0.2, 3)})
+        self.assertEqual(finale[1], {'min': 4.5, 'max': 4.5})
         with self.assertRaises(ValueError):
-            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [0.5, 4.0, 4.0])   # overlap not shorter than scene
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], [0.5, 4.0, 4.0])   # overlap not shorter than scene
         with self.assertRaises(ValueError):
-            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [4.5, 4.5, 4.5])   # film longer than 12 s
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], [4.5, 4.5, 4.5])   # film longer than 12 s
         with self.assertRaises(ValueError):
-            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], None, [4.0, 4.0])        # wrong number of scenes
+            comp.film_timing(['a', 'b', 'c'], [0.6, 0.6], [4.0, 4.0])        # wrong number of scenes
 
     def test_acquisition_target_seconds_validated(self):
         plan = inventory()
@@ -152,7 +145,7 @@ class CompositeTest(unittest.TestCase):
             s['target_seconds'] = v
         self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
         del scenes[0]['target_seconds']
-        self.assertTrue(any('every scene sequence or for none' in e
+        self.assertTrue(any('positive number of seconds' in e
                             for e in comp.validate_composite_acquisition(plan, REQUEST)))
         scenes[0]['target_seconds'] = 6     # scene length is the planner's choice
         self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
@@ -191,8 +184,6 @@ class CompositeTest(unittest.TestCase):
         self.assertEqual([i[stage.MATTE_TARGET] for i in items], orders[1:])
         self.assertEqual([i['_cut'] for i in items], [1, 2])
         self.assertEqual([c['mechanism'] for c in tr['cuts']], ['mask_reveal'] * 2)
-        self.assertEqual(comp.scene_handoffs(tr, 1, 3), {'entrance': [], 'exit': []})
-        self.assertEqual(comp.scene_handoffs(tr, 2, 3)['entrance'], [])   # the matte is the entrance
 
     def _main_setup(self):
         plan = inventory()
@@ -255,7 +246,7 @@ class CompositeTest(unittest.TestCase):
                 {'asset_order': 3, 'function': 'Brand. ' + brand, 'temporal_placement': hold,
                  'spatial_layout': 'Centered, just below the logo, with a broad horizontal and short vertical extent.',
                  'clip_relations': 'Above.', 'effect_behavior': 'Fades in briefly, then holds.'}]
-        check = comp.scene_validator(scene, {'entrance': [], 'exit': []}, plan['film_style'], 1)
+        check = comp.scene_validator(scene, plan['film_style'], 1)
         self.assertEqual(check(rows), [])
         # Placement is the planner's own; only the training extent wording and an early, held entrance are required.
         rows[2]['spatial_layout'] = 'Centered just below the logo.'
@@ -273,7 +264,7 @@ class CompositeTest(unittest.TestCase):
                 {'asset_order': 3, 'function': 'Leak.', 'temporal_placement': 'Middle.', 'spatial_layout': 'Fills.',
                  'clip_relations': 'Layered above the plate and below the title text.',
                  'effect_behavior': 'Reduced, partially transparent opacity; it fades in and fades out.'}]
-        ccheck = comp.scene_validator(content, {'entrance': [], 'exit': []}, STYLE, 1)
+        ccheck = comp.scene_validator(content, STYLE, 1)
         self.assertTrue(any('headline' in e for e in ccheck(crow)))
         crow[1]['spatial_layout'] = 'In the lower-left region of the canvas, with a broad horizontal and short vertical extent.'
         self.assertEqual(ccheck(crow), [])
@@ -281,11 +272,10 @@ class CompositeTest(unittest.TestCase):
     def test_decoration_rows_validated(self):
         plan = inventory()
         scene = plan['sequences'][0]
-        h = comp.scene_handoffs(transitions(('crossfade', None, None), ('crossfade', None, None)), 1, 3)
         title = comp.font_sentence(STYLE['title_style'], STYLE['title_color'])
         rows = [{'asset_order': 1, 'function': 'Plate.', 'temporal_placement': 'Spans the scene.',
                  'spatial_layout': 'Fills the canvas.', 'clip_relations': 'None',
-                 'effect_behavior': h['entrance'][0]['sentence']},
+                 'effect_behavior': 'None'},
                 {'asset_order': 2, 'function': 'Title. ' + title, 'temporal_placement': 'Middle.',
                  'spatial_layout': 'In the lower-left region of the canvas, with a broad horizontal and short vertical extent.',
                  'clip_relations': 'Above.', 'effect_behavior': 'None'},
@@ -294,18 +284,11 @@ class CompositeTest(unittest.TestCase):
                  'clip_relations': 'Layered above the plate and below the title text.',
                  'effect_behavior': 'Screen blend at a reduced, partially transparent opacity; it fades in over '
                                     'the first portion and fades out during the final portion.'}]
-        check = comp.scene_validator(scene, h, STYLE, 1)
+        check = comp.scene_validator(scene, STYLE, 1)
         self.assertEqual(check(rows), [])
         rows[2]['clip_relations'] = 'Layered above everything.'
         rows[2]['effect_behavior'] = 'Screen blend at full opacity throughout.'
         self.assertEqual(sum('decoration' in e for e in check(rows)), 3)
-
-    def test_recipe_sentences_pass_their_checks(self):
-        import re
-        for kind in ('entrance', 'exit'):
-            for name, spec in comp.RECIPES[kind].items():
-                if spec:
-                    self.assertTrue(re.search(spec['check'], spec['sentence'], re.I), name)
 
     def test_orchestrator_checks_planned_timing_without_rewriting(self):
         calls = [{'tool': 'create_clip_from_project_item', 'args': {

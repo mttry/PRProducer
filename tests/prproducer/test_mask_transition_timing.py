@@ -16,10 +16,6 @@ def candidate(index, score, start, end):
 
 
 class MaskTimingTest(unittest.TestCase):
-    def test_overlap_independent_of_source_length(self):
-        self.assertEqual(comp.cut_overlap({'mechanism': 'mask_reveal'}, {'duration_seconds': 2.4}), .6)
-        self.assertEqual(comp.cut_overlap({'mechanism': 'crossfade'}), .5)
-
     def test_native_candidates_preferred_and_close_scores_use_deadline(self):
         report = timing.choose_candidate([candidate(0, 10, .1, 1.1),
                                          candidate(1, 8, .1, .45), candidate(2, 7.5, .1, .58)])

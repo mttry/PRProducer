@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AssetCollector: benchmark query -> sequence plan -> fulfilled assets.
+"""AssetCollector: a request -> sequence plan -> fulfilled assets.
 
 One LLM pass turns the request into a directed SEQUENCE GRAPH (not flat groups):
 each sequence lists its assets in insertion/layer order, and a sequence may
@@ -12,9 +12,9 @@ asset exactly one acquisition method:
     prompt           -> generate   (generate.py: T2I / T2V)
     text_content     -> render later (EditPlanner's job)
 
-Schema: asset_collector_sequence_plan.v2, using the repo's topology-example
-prompt (outputs/268445_gpt56_terra_sequence_plan/). The older flat-group
-PSD schema is still selectable with --schema groups.
+Schema: asset_collector_sequence_plan.v2, planned with the five-fields prompt
+in prompts/ (sequence_plan_single_sequence.md + sequence_plan_five_fields.md +
+editing_effect_vocabulary.md).
 
 plan()      query -> validated plan
 fulfill()   plan  -> the same plan with retrieval hits / generated files
@@ -30,23 +30,7 @@ import retrieve as R
 import generate as G
 
 BASE = LLM_BASE_URL
-AGENTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agents")  # legacy schemas only
-# v3 rewrites the v2 topology examples so every effect item carries a
-# compositing role + duration, and caps audio at one music bed.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-PROMPT_SEQ_V3 = os.path.join(_HERE, "prompts", "sequence_plan_v3_effect_roles.md")
-# v4 follows PSDesigner's own approach: NO worked examples at all, only explicit
-# rules + quotas, and an up-front ban on template reuse. v3's six topology trees
-# appear to act as templates (190/240 plans came out at exactly depth 3).
-PROMPT_SEQ_V4 = os.path.join(_HERE, "prompts", "sequence_plan_v4_rules_only.md")
-# 0831-simple-intro is a deliberately constrained feasibility experiment: one
-# scene, one semantic hero video, logo/text component sequences, 2-4 effects,
-# and one global background-music clip.
-PROMPT_SIMPLE_INTRO = os.path.join(
-    _HERE, "prompts", "sequence_plan_0831_simple_intro.md"
-)
-PROMPT_SEQ = f"{AGENTS}/outputs/268445_gpt56_terra_sequence_plan/system_prompt_v2_case_examples.md"
-PROMPT_GROUPS = f"{AGENTS}/prompts/video_concept_extraction_system_prompt.md"
 # PTU capacity is flat-rate; override with FILMEDITING_LLM_MODEL when it is slow at peak.
 DEFAULT_MODEL = os.environ.get("FILMEDITING_LLM_MODEL", "deepseek-v4.1-flash")
 MEDIA_TYPES = {"image", "video", "audio"}
@@ -118,21 +102,6 @@ Build real productions: a polished edit normally layers `effect` assets
 uses `mask` assets for shape reveals. Include them.
 """
 
-SIMPLE_INTRO_OVERRIDE = """
-
-## Final override for prompt version 0831-simple-intro
-
-The fixed clip rules of `0831-simple-intro` override any general production
-advice in the asset-library appendix above. Visual clips use `asset_clip` and
-`sub_sequence_clip`; add exactly one `audio_clip` as the global background
-music in `seq_intro_final`. Asset classes are only `semantic`, `effect`, and
-`background`, and apply only to asset clips. The audio clip has null
-`asset_class`. Do not add sound effects, masks, transitions, base-wash, or any
-deeper sequence nesting. Keep one scene in `seq_intro_final`; `seq_logo` and
-`seq_text` are its only component sequences.
-"""
-
-
 def _key():
     k = (os.environ.get("API_KEY") or os.environ.get("PRPRODUCER_API_KEY"))
     if not k:
@@ -140,10 +109,9 @@ def _key():
     return k.strip()
 
 
-def system_prompt(schema="sequences", library_aware=True, single_sequence=True):
+def system_prompt(schema="five-fields", library_aware=True, single_sequence=True):
     if schema == "five-fields":
-        base = open(os.path.join(_HERE, "prompts", "sequence_plan_single_sequence.md")
-                    if single_sequence else PROMPT_SEQ_V4).read()
+        base = open(os.path.join(_HERE, "prompts", "sequence_plan_single_sequence.md")).read()
         start, end = base.index("## Per-item edit intent"), base.index("## Output")
         rules = open(os.path.join(_HERE, "prompts", "sequence_plan_five_fields.md")).read()
         with open(os.path.join(_HERE, "prompts", "editing_effect_vocabulary.md")) as effect_vocabulary:
@@ -218,16 +186,7 @@ defined schema (which includes composition_role), or claim that preparation has
 succeeded without actual source evidence.
 """
         return base + (appendix if library_aware else "")
-    if schema == "0831-simple-intro":
-        return (open(PROMPT_SIMPLE_INTRO).read()
-                + (LIBRARY_ADDENDUM + SIMPLE_INTRO_OVERRIDE if library_aware else ""))
-    if schema == "v4":
-        return open(PROMPT_SEQ_V4).read() + (LIBRARY_ADDENDUM if library_aware else "")
-    if schema == "v3":
-        # v3 already embeds the effect-role taxonomy and audio discipline
-        return open(PROMPT_SEQ_V3).read() + (LIBRARY_ADDENDUM if library_aware else "")
-    base = open(PROMPT_SEQ if schema == "sequences" else PROMPT_GROUPS).read()
-    return base + LIBRARY_ADDENDUM if library_aware else base
+    raise ValueError(f'Unknown schema {schema!r}; the pipeline plans with "five-fields"')
 
 
 def build_request(query, case_id="adhoc", project=None, asset_inventory=None,
@@ -772,12 +731,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("query", nargs="?")
     ap.add_argument("--case-id")
-    ap.add_argument("--manifest", default=f"{AGENTS}/benchmarks/prompt_only_240_v2.json")
+    ap.add_argument("--manifest", help="JSON list of {case_id, query} to plan in bulk")
     ap.add_argument("--db", default=R.DEFAULT_DB)
     ap.add_argument("--model", default=DEFAULT_MODEL)
-    ap.add_argument("--schema",
-                    choices=["five-fields", "0831-simple-intro", "v4", "v3", "sequences", "groups"],
-                    default="0831-simple-intro")
+    ap.add_argument("--schema", choices=["five-fields"], default="five-fields")
     ap.add_argument("--no-think", action="store_true")
     ap.add_argument("--generate", action="store_true", help="actually run T2I/T2V (costs credits)")
     ap.add_argument("--gen-dir")

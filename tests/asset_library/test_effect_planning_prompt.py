@@ -25,11 +25,9 @@ class EffectPlanningPromptTest(unittest.TestCase):
                                   'clip_relations', 'effect_behavior'):
                         self.assertIn('"' + field + '"', prompt)
 
-    def test_legacy_schema_is_unchanged_by_vocabulary(self):
-        prompt = plan.system_prompt('v4', library_aware=False)
-        with open(plan.PROMPT_SEQ_V4) as handle:
-            self.assertEqual(prompt, handle.read())
-        self.assertNotIn('## Training-backed editing effect vocabulary', prompt)
+    def test_unknown_schema_is_rejected(self):
+        with self.assertRaises(ValueError):
+            plan.system_prompt('v4', library_aware=False)
 
     def test_generated_images_keep_text_separate(self):
         for single in (False, True):
@@ -40,7 +38,7 @@ class EffectPlanningPromptTest(unittest.TestCase):
                     self.assertIn('no captions, greetings, slogans', prompt)
                     self.assertIn('not to add text, typography or labels', prompt)
                     self.assertIn('separate `type: text` items', prompt)
-                    self.assertIn('letter-shaped logo such as M', prompt)
+                    self.assertIn('letter-shaped logo', prompt)
 
     def test_image_generation_prompts_omit_watermark_wording(self):
         for single in (False, True):
