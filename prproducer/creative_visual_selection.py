@@ -292,6 +292,12 @@ def visual_evidence(candidate, kind, directory):
     return {'path': str(path), 'metadata': metadata, 'duration_seconds': duration, 'frames': frames}
 
 
+# Validation messages that mean "the reply is malformed", so the reviewer is asked again.
+# Anything else — an out-of-range score, a selection inconsistent with the scores — is a
+# hard failure and is never re-asked or repaired.
+REASKABLE = ('requires acceptability', 'requires a selected_index')
+
+
 def validate_review(value, count, item=None, evidence=None):
     scores = value.get('candidates', [])
     if sorted(s.get('candidate_index') for s in scores) != list(range(count)):
@@ -339,6 +345,10 @@ def validate_review(value, count, item=None, evidence=None):
         eligible = [s for s in scores if s['acceptable']]
         value['selected_index'] = max(eligible, key=lambda s: s['overall_score'])['candidate_index'] if eligible else None
     accepted = [s for s in scores if s['acceptable']]
+    if 'selected_index' not in value:
+        # Absent is not a decision: the schema requires the key, and an explicit null below
+        # still means "nothing acceptable". Asked again, like any other missing field.
+        raise ValueError('Visual review requires a selected_index (an integer or null)')
     selected = value.get('selected_index')
     if not accepted:
         if selected is not None:
@@ -516,9 +526,10 @@ def _review_candidates_once(item, candidates, context, directory, *, acquisition
             decision = validate_review(value, len(candidates), item, evidence)
             break
         except ValueError as exc:
-            # A reply that omits the required acceptability/reason fields is asked again, like a malformed
-            # one. Out-of-range or inconsistent values stay a hard failure: they are never re-asked or fixed.
-            if format_attempt == 2 or 'requires acceptability' not in str(exc):
+            # A reply that omits a required field is asked again, like a malformed one.
+            # Out-of-range or inconsistent values stay a hard failure: they are never
+            # re-asked or fixed.
+            if format_attempt == 2 or not any(m in str(exc) for m in REASKABLE):
                 raise
             json_retry = {'response': json.dumps(value, ensure_ascii=False)[:4000], 'error': str(exc),
                           'attempt': format_attempt + 2}

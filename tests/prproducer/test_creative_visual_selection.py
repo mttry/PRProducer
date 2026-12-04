@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 from PIL import Image
 
-from prproducer.creative_visual_selection import select_visual_assets, validate_review, review_candidates, download_stock_videos, REVIEW_PROMPT
+from prproducer.creative_visual_selection import (select_visual_assets, validate_review,
+    review_candidates, download_stock_videos, REVIEW_PROMPT, REASKABLE)
 
 
 def decision(acceptable=True, selected=0, prompt='An isolated gold M, no greeting text'):
@@ -176,6 +177,23 @@ class VisualSelectionTest(unittest.TestCase):
         with self.assertRaises(ValueError): validate_review(value, 2)
         value['selected_index'] = 1
         self.assertEqual(validate_review(value, 2)['candidates'][1]['overall_score'], 9)
+
+    def test_a_missing_selected_index_is_re_asked_not_read_as_a_decision(self):
+        """The schema requires the key; omitting it is malformed, not a choice to select nothing."""
+        value = decision()
+        del value['selected_index']
+        with self.assertRaises(ValueError) as caught:
+            validate_review(value, 1)
+        self.assertTrue(any(m in str(caught.exception) for m in REASKABLE), caught.exception)
+
+        # An explicit null alongside an acceptable candidate stays a hard, non-re-asked failure.
+        explicit = decision(selected=None)
+        with self.assertRaises(ValueError) as rejected:
+            validate_review(explicit, 1)
+        self.assertFalse(any(m in str(rejected.exception) for m in REASKABLE), rejected.exception)
+
+        # And an explicit null is the right answer when nothing is acceptable.
+        self.assertIsNotNone(validate_review(decision(acceptable=False, selected=None), 1))
 
     def test_actual_image_and_full_context_reach_reviewer(self):
         with tempfile.TemporaryDirectory() as t:
