@@ -724,8 +724,9 @@ def mask_retime(row, overlap):
     return speed, row['native_duration_seconds'] / speed, row['native_reveal_complete_seconds'] / speed
 
 
-def validate_main_rows(value, payload, main):
+def validate_main_rows(value, payload, main, timed_scenes=None):
     """Legality of EditPlanner's main-sequence plan; the placement itself is the planner's choice."""
+    timed_scenes = timed_scenes or {}
     if not isinstance(value, dict) or not isinstance(value.get('assets'), list) \
             or not isinstance(value.get('sequence_target'), str) or not value['sequence_target'].strip():
         return ['Return {"sequence_target": string, "assets": [one row per asset]}']
@@ -780,6 +781,22 @@ def validate_main_rows(value, payload, main):
     film_end = max(e for _, e in span.values())
     if film_end > payload['max_film_seconds'] + 1e-6:
         errors.append(f"The film must end by {payload['max_film_seconds']} s")
+    # Hand-offs eat into both ends of a scene. Where the scene carries a title or logo, what is
+    # left has to hold it for MIN_TEXT_SECONDS, so check it here, where the planner can still
+    # choose other overlaps, rather than later in scene_durations where it can only abort the run.
+    for index, r in enumerate(scenes):
+        if not timed_scenes.get(r.get('scene_index')):
+            continue
+        entrance = span[scenes[index - 1]['asset_order']][1] - span[r['asset_order']][0] if index else 0.0
+        exit_seconds = span[r['asset_order']][1] - span[scenes[index + 1]['asset_order']][0] \
+            if index < len(scenes) - 1 else 0.0
+        window = round(r['duration_seconds'] - entrance - exit_seconds - 0.2, 3)
+        if window < MIN_TEXT_SECONDS - 1e-6:
+            errors.append(
+                f"Scene asset {r['asset_order']} lasts {r['duration_seconds']} s but its hand-offs take "
+                f"{entrance + exit_seconds:.2f} s, leaving {window:.2f} s for its title or logo; "
+                f"every scene needs at least {MIN_TEXT_SECONDS} s free between its hand-offs, so shorten "
+                'the hand-offs or give the scene more time')
     for r in payload['assets']:
         if r['kind'] == 'music':
             start, end = span[r['asset_order']]
@@ -810,8 +827,12 @@ def plan_main_sequence(plan, scene_seconds, summaries, items, prepared_by_item, 
     """
     main = main_of(plan)
     payload = main_plan_payload(plan, scene_seconds, summaries, items, prepared_by_item, film_target, user_query)
+    # scene_index (1-based, as the payload numbers them) -> does this scene carry a title or logo?
+    timed_scenes = {index: any(a['type'] == 'text' or a.get('composition_role') == 'foreground'
+                               for a in scene['assets'])
+                    for index, scene in enumerate(scenes_of(plan), 1)}
     value = stage.structured_call(module()['main'], payload, Path(out) / 'stage3_main_calls',
-                                  lambda v: validate_main_rows(v, payload, main))
+                                  lambda v: validate_main_rows(v, payload, main, timed_scenes))
     rows = {r['asset_order']: r for r in value['assets']}
     span = lambda order: tuple(float(x) for x in SPAN.search(rows[order]['temporal_placement']).groups())
     scenes = [a for a in main['assets'] if a['type'] == 'sequence']

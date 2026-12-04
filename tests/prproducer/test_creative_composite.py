@@ -233,6 +233,27 @@ class CompositeTest(unittest.TestCase):
         self.assertTrue(any('overlap' in e for e in errors), errors)
         self.assertTrue(any('starts together' in e for e in errors), errors)
 
+    def test_hand_offs_must_leave_a_scene_time_to_hold_its_title(self):
+        """Caught here, the planner can pick other overlaps; caught later it can only abort."""
+        plan, main, payload = self._main_setup()
+        d = [r['duration_seconds'] for r in payload['assets'][:3]]
+        inc = 'Layered above the outgoing scene during their overlap; sits below the mask clip that acts as its luma matte.'
+        msk = 'Layered above the scene it reveals; acts as its luma matte source.'
+        # Scene 2 keeps a 0.8 s entrance but hands off 1.6 s early, leaving it under MIN_TEXT_SECONDS.
+        s2 = round(d[0] - 0.8, 3)
+        s3 = round(s2 + d[1] - 1.6, 3)
+        rows = [self._row(1, 0, d[0]), self._row(2, s2, round(s2 + d[1], 3), inc),
+                self._row(3, s3, round(s3 + d[2], 3), inc),
+                self._row(4, s2, round(s2 + 0.9, 3), msk, 'Supplies the shaped luma matte for the hand-off.'),
+                self._row(5, s3, round(s3 + 0.9, 3), msk, 'Supplies the shaped luma matte for the hand-off.'),
+                self._row(6, 0, round(s3 + d[2], 3))]
+        value = {'sequence_target': 'film', 'assets': rows}
+        titled = {1: True, 2: True, 3: True}
+        errors = comp.validate_main_rows(value, payload, main, titled)
+        self.assertTrue(any('for its title or logo' in e for e in errors), errors)
+        # A scene carrying only a background plate has nothing to hold, so the same geometry passes.
+        self.assertEqual(comp.validate_main_rows(value, payload, main, {1: True, 2: False, 3: True}), [])
+
     def test_finale_validator_and_title_size(self):
         plan = inventory()
         scene = plan['sequences'][2]
