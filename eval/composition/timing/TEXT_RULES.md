@@ -26,7 +26,7 @@
 
 ## 执行与产物
 
-只重评已保存结果，不调用模型、不生成或渲染视频。工作在worker5，CPU 152–153，TMPDIR与缓存均在任务MTS目录。
+只重评已保存结果，不调用模型、不生成或渲染视频。在单台 CPU 机器上运行，通过 `PRPRODUCER_EVAL_REQUIRE_HOST` 与 `PRPRODUCER_EVAL_CPUS` 固定主机与核心；TMPDIR 与缓存均置于任务工作目录下。
 
 - `audit_existing_text.py`：旧单对象Text分数盘点，明确其只读第一文字层/受原匹配限制，非本次终版。
 - `text_metrics.py`：统一七项、匹配与对象汇总。
