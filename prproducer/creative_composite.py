@@ -79,8 +79,12 @@ DECORATION_BELOW = re.compile(r'\b(?:below|beneath|under)\b[^.]*\b(?:title|text|
 DECORATION_REDUCED = re.compile(r'(?:reduced|partial(?:ly)?|semi[- ]?transparent|low|lower|subtle|faint)'
                                 r'[^.]*opacity|opacity[^.]*(?:reduced|partial|semi|low)', re.I)
 # "fades in", "fading it in", "fade-in" ... (10-27: "fading it in" was rejected three times).
-DECORATION_FADES = (re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:it\s+|up\s+)?in\b|fade-in', re.I),
-                    re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:it\s+|down\s+)?out\b|fade-out', re.I))
+# A decoration has to fade in and fade out; how it is worded is the planner's business. Allow an
+# adverb or two between the verb and its particle ("fades fully out", "fades gently in"), and the
+# standard alternatives a film editor writes: fade up/down, and fading to transparent for the exit.
+DECORATION_FADES = (re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:in|up)\b|fade[- ]in', re.I),
+                    re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:out|down)\b|fade[- ]out|'
+                               r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,3}transparent\b', re.I))
 
 MASK_WORDS = re.compile(r'matte|wipe|reveal', re.I)
 BANNED_IN_TRANSITION = re.compile(r'\btext\b|letters?|logo|typography', re.I)

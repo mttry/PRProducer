@@ -233,6 +233,27 @@ class CompositeTest(unittest.TestCase):
         self.assertTrue(any('overlap' in e for e in errors), errors)
         self.assertTrue(any('starts together' in e for e in errors), errors)
 
+    def test_a_fade_is_recognised_however_the_planner_words_it(self):
+        """The rule is that a decoration fades in and out, not which adverbs describe it."""
+        fade_in, fade_out = comp.DECORATION_FADES
+        for text in ('the layer fades up gently after the hand-off',
+                     'fades in over the first part of the visible hold',
+                     'a gentle fade-in at the head',
+                     'it fades softly in as the scene opens'):
+            self.assertTrue(fade_in.search(text), text)
+        for text in ('and fades fully out before the closing hand-off',
+                     'fades to fully transparent before the cut',
+                     'fades out over its final portion',
+                     'it fades down at the tail'):
+            self.assertTrue(fade_out.search(text), text)
+        # A decoration that never fades is still rejected: the wording is looser, the rule is not.
+        held = 'Screen blend at reduced opacity, held steady for the whole clip with no opacity animation.'
+        self.assertFalse(fade_in.search(held))
+        self.assertFalse(fade_out.search(held))
+        only_in = 'The layer fades in over the first half second and then holds until it is cut.'
+        self.assertTrue(fade_in.search(only_in))
+        self.assertFalse(fade_out.search(only_in))
+
     def test_hand_offs_must_leave_a_scene_time_to_hold_its_title(self):
         """Caught here, the planner can pick other overlaps; caught later it can only abort."""
         plan, main, payload = self._main_setup()
