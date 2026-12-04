@@ -73,6 +73,19 @@ class ImageMattingTest(unittest.TestCase):
             item = {"type": "image", "asset_class": "semantic", "function": "logo"}
             self.assertEqual(prepare_image(item, source, directory), output)
 
+    def test_subject_cropped_to_its_own_edges_is_accepted(self):
+        """Cropping can leave a subject opaque all round; the canvas stats are the proof."""
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            source = directory / "logo.png"
+            output = directory / "logo.cutout.png"
+            Image.new("RGB", (10, 10), "white").save(source)
+            Image.new("RGBA", (2, 2), (180,90,20,255)).save(output)
+            output.with_suffix(".json").write_text(json.dumps(
+                {"path": str(output), "alpha_min": 0, "alpha_max": 255}))
+            item = {"type": "image", "asset_class": "semantic", "function": "logo"}
+            self.assertEqual(prepare_image(item, source, directory), output)
+
 
 if __name__ == "__main__":
     unittest.main()

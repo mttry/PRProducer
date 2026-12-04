@@ -58,9 +58,18 @@ def cutout_file(source, target):
         stats = alpha_stats(result)
         if stats["alpha_min"] == 255 or stats["alpha_max"] == 0:
             raise ValueError("Background removal produced no usable foreground/alpha")
-        result.save(target, format="PNG")
+        # The editor places and sizes an asset by its frame, and is told the frame of a
+        # prepared foreground is the subject. Matting keeps the source canvas, on which a
+        # generated emblem can be a small off-centre patch, so the frame would stand for
+        # mostly empty space: its aspect ratio is the canvas's, and the subject's distance
+        # to neighbouring text has to be guessed from the invisible margin. Crop to the
+        # alpha bounds so the frame and the subject are the same rectangle.
+        subject = result.getchannel("A").getbbox()
+        cropped = result.crop(subject)
+        cropped.save(target, format="PNG")
     return {"mode": "subject_matting", "model": "isnet-general-use", "original_path": str(source),
-            "path": str(target), **stats}
+            "path": str(target), "canvas_size": list(result.size),
+            "subject_box": list(subject), "subject_size": list(cropped.size), **stats}
 
 
 def prepare_image(item, source, directory):
@@ -80,9 +89,13 @@ def prepare_image(item, source, directory):
     path = Path(metadata["path"])
     from PIL import Image
     with Image.open(path) as image:
-        if ("A" not in image.getbands() or alpha_stats(image)["alpha_min"] == 255
-                or alpha_stats(image)["alpha_max"] == 0):
+        if "A" not in image.getbands():
             raise ValueError(f"Cutout has no transparent alpha: {path}")
+        stats = alpha_stats(image)
+    # A cutout cropped to its subject may be opaque out to its own edges, so what proves
+    # the background was removed is the full-canvas measurement taken at matting time.
+    if stats["alpha_max"] == 0 or metadata.get("alpha_min", stats["alpha_min"]) == 255:
+        raise ValueError(f"Cutout has no transparent alpha: {path}")
     item.setdefault("_fulfillment", {})["image_postprocessing"] = metadata
     return path
 
