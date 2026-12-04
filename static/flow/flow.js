@@ -775,7 +775,14 @@ function bindA2() {
     if (st.mode !== 'live') return;
     const tc = t.closest('.tclip[data-c="title"]');
     if (tc) { takeOver(); dragPointer(e, x => { const L = rect($('#tl .lane[data-tr="V2"]')); const ti = st.clips.title; ti.start = Math.max(0, Math.min(ti.end - .4, (x - L.left) / L.width * DUR1)); st.t = Math.min(DUR1, ti.start + .5); refresh1(); }); return; }
-    if (t.closest('.tl-ruler')) { takeOver(); st.playing = false; const f = x => { const L = rect($('#tl .tl-ruler')); st.t = Math.max(0, Math.min(DUR1, (x - L.left) / L.width * DUR1)); }; f(e.clientX); dragPointer(e, f, () => st.playing = true); return; }
+    if (t.closest('.tl-ruler')) {
+      // Scrubbing pauses the clock while the pointer is down, then restores the
+      // state it had before: dragging alone must not start playback.
+      const resume = st.playing;
+      takeOver(); st.playing = false;
+      const f = x => { const L = rect($('#tl .tl-ruler')); st.t = Math.max(0, Math.min(DUR1, (x - L.left) / L.width * DUR1)); };
+      f(e.clientX); dragPointer(e, f, () => { st.playing = resume; }); return;
+    }
     if (t === te && document.activeElement !== te) {
       takeOver(); e.preventDefault();
       const sx = e.clientX, sy = e.clientY, p0 = [...st.clips.title.pos]; let moved = false;
