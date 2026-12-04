@@ -498,7 +498,10 @@ def run(args):
                             image_model="gemini-2.5-flash-image-preview")
         save(args.output_dir / "creative_plan.json", plan)
         from prproducer.creative_asset_grounding import select_assets
-        if not resume:
+        # Frozen prepared sources already name every file the steps use, and the block below
+        # loads them verbatim. Re-scoring, re-generating and re-downloading candidates here
+        # would only produce a selection that is then thrown away.
+        if not resume and not getattr(args, 'prepared_assets', None):
             phase('素材评分 / 生图 / 选定')
             if getattr(args, 'retain_selected_assets', False):
                 select_assets(plan, assets_dir, args.db, do_generate=args.generate, retain_selected=True)
