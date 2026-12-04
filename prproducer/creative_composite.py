@@ -813,11 +813,22 @@ def validate_main_rows(value, payload, main, timed_scenes=None):
             if index < len(scenes) - 1 else 0.0
         window = round(r['duration_seconds'] - entrance - exit_seconds - 0.2, 3)
         if window < MIN_TEXT_SECONDS - 1e-6:
+            # Say how much has to go and what the hand-offs may still be. Told only that the window
+            # is short, the planner trims a little and arrives back here with the same error.
+            budget = round(r['duration_seconds'] - MIN_TEXT_SECONDS - 0.2, 3)
+            shortfall = round(MIN_TEXT_SECONDS - window, 3)
+            count = (1 if index else 0) + (1 if index < len(scenes) - 1 else 0)
+            feasible = budget >= count * payload['min_handoff_seconds'] - 1e-6
+            advice = (f"its two hand-offs together may last at most {budget:.2f} s"
+                      if count == 2 else f"its hand-off may last at most {budget:.2f} s")
             errors.append(
                 f"Scene asset {r['asset_order']} lasts {r['duration_seconds']} s but its hand-offs take "
-                f"{entrance + exit_seconds:.2f} s, leaving {window:.2f} s for its title or logo; "
-                f"every scene needs at least {MIN_TEXT_SECONDS} s free between its hand-offs, so shorten "
-                'the hand-offs or give the scene more time')
+                f"{entrance + exit_seconds:.2f} s, leaving {window:.2f} s for its title or logo; every scene "
+                f"needs at least {MIN_TEXT_SECONDS} s free between its hand-offs. Cut {shortfall:.2f} s more: "
+                + advice + (f", and each one at least {payload['min_handoff_seconds']} s."
+                            if feasible else
+                            f", which is below the {payload['min_handoff_seconds']} s minimum, so give this "
+                            'scene more time instead.'))
     for r in payload['assets']:
         if r['kind'] == 'music':
             start, end = span[r['asset_order']]
