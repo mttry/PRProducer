@@ -1,8 +1,8 @@
 <div align="center">
   <h2>PRProducer: Automated Video Creation with a Human-Like Creative Workflow</h2>
   <p>
-    <a href="#"><img src="https://img.shields.io/badge/arXiv-coming%20soon-b31b1b.svg?logo=arxiv&logoColor=white" alt="arXiv"/></a>
-    <a href="#"><img src="https://img.shields.io/badge/Project-coming%20soon-blue.svg?logo=googlechrome&logoColor=white" alt="Project"/></a>
+    <a href="https://arxiv.org/abs/2612.05608"><img src="https://img.shields.io/badge/arXiv-2612.05608-b31b1b.svg?logo=arxiv&logoColor=white" alt="arXiv"/></a>
+    <a href="https://mttry.github.io/PRProducer/"><img src="https://img.shields.io/badge/Project-Page-blue.svg?logo=googlechrome&logoColor=white" alt="Project"/></a>
     <a href="#"><img src="https://img.shields.io/badge/PREditor-coming%20soon-yellow.svg?logo=huggingface&logoColor=white" alt="Model"/></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green.svg" alt="License"/></a>
   </p>
@@ -39,8 +39,10 @@
 
 ## News
 
+- **2026-12**: The paper is on [arXiv](https://arxiv.org/abs/2612.05608) and the
+  [project page](https://mttry.github.io/PRProducer/) is live.
 - **2026-11**: Code for inference, data construction, training, and evaluation is released.
-  PREditor weights, the paper, and the project page will follow.
+  PREditor weights will follow.
 
 ## Method
 
@@ -278,13 +280,13 @@ The paper's components map onto these modules as described in
 ## Citation
 
 ```bibtex
-@misc{mou2026prproducer,
-  title  = {PRProducer: Automated Video Creation with a Human-Like Creative Workflow},
-  author = {Mou, Tingshu and Li, Jiayu and Shuai, Xincheng and Cheng, Wei and Fang, Yixiao and
-            Zeng, Xianfang and Zhang, Yuchen and Yang, Yiying and Zhang, Tiehua and Yu, Gang and
-            Ma, Xingjun},
-  year   = {2026},
-  note   = {Preprint}
+@article{mou2026prproducer,
+  title   = {PRProducer: Automated Video Creation with a Human-Like Creative Workflow},
+  author  = {Mou, Tingshu and Li, Jiayu and Shuai, Xincheng and Cheng, Wei and Fang, Yixiao and
+             Zeng, Xianfang and Zhang, Yuchen and Yang, Yiying and Zhang, Tiehua and Yu, Gang and
+             Ma, Xingjun},
+  journal = {arXiv preprint arXiv:2612.05608},
+  year    = {2026}
 }
 ```
 
