@@ -24,7 +24,8 @@ PR = TRAIN / 'composition_skill_full841_20261107/results/pr'
 def guard():
     host = socket.gethostname()
     if EVAL_REQUIRE_HOST and (host != EVAL_REQUIRE_HOST or (hasattr(os, 'sched_getaffinity') and set(os.sched_getaffinity(0)) != EVAL_CPUS)):
-        raise RuntimeError('Expected worker5, dedicated CPUs 152-153')
+        raise RuntimeError(f'Expected host {EVAL_REQUIRE_HOST} on dedicated CPUs '
+                           f'{sorted(EVAL_CPUS)}, got {host}')
     print('EXECUTION_HOST', host, flush=True)
 
 
