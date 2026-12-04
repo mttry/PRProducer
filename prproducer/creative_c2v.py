@@ -170,6 +170,14 @@ def alpha_fraction(png):
 # ----------------------------------------------------------- query parsing --
 
 SCENE_SPLIT = re.compile(r'[，,；;。]?\s*(?:再|然后|接着|随后|之后|依次)')
+# A decoration keyword inside a quoted title, or written as an all-caps token, is a name
+# the film must show, not atmosphere the user asked for: a coffee brand called EMBER is
+# not a request for drifting embers. Blanked out to spaces so clause offsets still line up.
+NAMES = re.compile(r'"[^"]*"|“[^”]*”|\'[^\']*\'|《[^》]*》|\b[A-Z][A-Z0-9&.\'-]{2,}\b')
+
+
+def _without_names(text):
+    return NAMES.sub(lambda m: ' ' * len(m.group()), text)
 
 
 def requested_decorations(query, n_content):
@@ -179,9 +187,11 @@ def requested_decorations(query, n_content):
     cut = marks[-1] if marks else -1
     content, finale = (body[:cut], body[cut:]) if cut >= 0 else (body, '')
     clauses = [c for c in SCENE_SPLIT.split(content) if c.strip()]
+    # Masking keeps every offset, so clause lookup below still works on the original text.
+    searchable, finale_searchable = _without_names(content), _without_names(finale)
     result = {'content': {}, 'finale': []}
     for kind, pattern in KEYWORDS:
-        for match in pattern.finditer(content):
+        for match in pattern.finditer(searchable):
             # A clause-per-scene query pins the decoration to its scene; otherwise every content scene.
             if len(clauses) == n_content:
                 offset, index = 0, None
@@ -199,7 +209,7 @@ def requested_decorations(query, n_content):
                 if kind not in kinds:
                     kinds.append(kind)
             break
-        if pattern.search(finale) and kind not in result['finale']:
+        if pattern.search(finale_searchable) and kind not in result['finale']:
             result['finale'].append(kind)
     return result
 
