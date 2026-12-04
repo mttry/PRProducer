@@ -448,13 +448,14 @@ function buildA2() {
         <div class="lay"><img id="lFoot" alt=""></div>
         <div class="ttl" id="lTitle" spellcheck="false"></div>
         <div class="lay leak" id="lLeak"></div>
+        <div class="lay-h" id="hLeak" title="drag to move the light leak"></div>
         <img class="mon-full" id="mFull" alt="">
         <video class="mon-vid" id="mVid" src="static/video/ours_comp01.mp4" muted playsinline loop preload="auto"></video>
         <div class="mon-badge" id="mBadge">seq_scene_1 · render</div><div class="mon-time" id="mTime"></div>
         <button class="mon-play" id="mPlay" title="play / pause">❚❚</button>
       </div>
       <div class="tl" id="tl"></div>
-      <div class="ehint" id="ehint"><span>✎ click the title to retype</span><span>✥ drag the title to move it</span><span>↔ drag the title clip to retime</span><span>👁 toggle a track</span><span>⇄ swap the footage</span><span>seq_main ‹ go back up</span></div>
+      <div class="ehint" id="ehint"><span>✎ click the title to retype</span><span>✥ drag any layer to move it</span><span>↔ drag a clip to retime, its edge to trim</span><span>👁 toggle a track</span><span>⇄ swap the footage</span><span>seq_main ‹ go back up</span></div>
     </div>
   </div>
   <div class="gcur" id="gcur"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg></div>`;
@@ -510,11 +511,11 @@ function syncTL1() {
 }
 function meta1() {
   const c = st.clips, it = [], dis = tr => st.vis[tr] ? '' : ', "enabled": false';
-  if (c.foot) it.push(` "V1": [{"name": "${c.foot.name}", "start": ${f2(c.foot.start)}, "end": ${f2(c.foot.end)}${dis('V1')}` +
+  if (c.foot) it.push(` "V1": [{"name": "${c.foot.name}", "start": ${f2(c.foot.start)}, "end": ${f2(c.foot.end)}${dis('V1')},\n   "position": [${f2((c.foot.pos || [0, 0])[0])}, ${f2((c.foot.pos || [0, 0])[1])}]` +
     (c.foot.fade ? `,\n   "opacity": {"t": [${c.foot.fade.join(', ')}], "v": [0, 100]}` : '') + '}]');
   if (c.title) it.push(` "V2": [{"name": "${c.title.text}", "start": ${f2(c.title.start)}, "end": ${f2(c.title.end)}${dis('V2')},\n   "position": [${f2(c.title.pos[0])}, ${f2(c.title.pos[1])}]` +
     (c.title.fade ? `,\n   "opacity": {"t": [${f2(c.title.start)}, ${f2(c.title.start + c.title.fade)}], "v": [0, 100]}` : '') + '}]');
-  if (c.leak) it.push(` "V3": [{"name": "light_leak.mp4", "start": 0, "end": 3.6${dis('V3')},\n   "opacity": ${c.leak.opacity}, "blendMode": "${c.leak.blend}"}]`);
+  if (c.leak) it.push(` "V3": [{"name": "light_leak.mp4", "start": ${f2(c.leak.start)}, "end": ${f2(c.leak.end)}${dis('V3')},\n   "position": [${f2((c.leak.pos || [0, 0])[0])}, ${f2((c.leak.pos || [0, 0])[1])}], "opacity": ${c.leak.opacity}, "blendMode": "${c.leak.blend}"}]`);
   return ('{"active_sequence": "seq_scene_1",\n "duration": 3.6, "tracks": {' + (it.length ? '\n' + it.join(',\n') + '\n' : '') + '}}').split('\n');
 }
 function metaList(seq, dur, clips) {
@@ -548,7 +549,8 @@ function renderLive() {
   if (f && st.vis.V1 && t >= f.start && t <= f.end) {
     if (fe.dataset.src !== f.src) { fe.src = IMG + f.src + '.jpg'; fe.dataset.src = f.src; }
     fe.style.opacity = f.fade ? ramp(t, f.fade[0], f.fade[1]) : 1;
-    fe.style.transform = `scale(${1.02 + .05 * t / DUR1})`;
+    const fp = f.pos || [0, 0];
+    fe.style.transform = `translate(${fp[0] * 100}%, ${fp[1] * 100}%) scale(${1.10 + .05 * t / DUR1})`;
   } else fe.style.opacity = 0;
   const te = $('#lTitle'), ti = c.title, editing = document.activeElement === te;
   if (ti && (editing || (st.vis.V2 && t >= ti.start && t <= ti.end))) {
@@ -562,6 +564,10 @@ function renderLive() {
     le.style.opacity = lk.opacity / 100 * (.85 + .15 * Math.sin(t * 2.2));
     le.style.mixBlendMode = lk.blend === 'screen' ? 'screen' : 'normal';
     le.style.backgroundPosition = `${-t * 14}px ${t * 4}px`;
+    const lp = lk.pos || [0, 0];
+    le.style.transform = `translate(${lp[0] * 100}%, ${lp[1] * 100}%)`;
+    const hl = $('#hLeak');
+    if (hl) { hl.style.left = (86 + lp[0] * 100) + '%'; hl.style.top = (8 + lp[1] * 100) + '%'; }
   } else le.style.opacity = 0;
   setPH(t / DUR1); $('#mTime').textContent = t.toFixed(2) + 's / 3.60s';
 }
@@ -773,8 +779,23 @@ function bindA2() {
     if (t.closest('.swap')) { takeOver(); swapFoot(); return; }
     if (t.closest('[data-go="main"]')) { takeOver(); openMain(); return; }
     if (st.mode !== 'live') return;
-    const tc = t.closest('.tclip[data-c="title"]');
-    if (tc) { takeOver(); dragPointer(e, x => { const L = rect($('#tl .lane[data-tr="V2"]')); const ti = st.clips.title; ti.start = Math.max(0, Math.min(ti.end - .4, (x - L.left) / L.width * DUR1)); st.t = Math.min(DUR1, ti.start + .5); refresh1(); }); return; }
+    const tc = t.closest('.tclip[data-c]');
+    if (tc) {
+      const c = st.clips[tc.dataset.c]; if (!c) return;
+      takeOver();
+      const lane = tc.parentElement, r0 = rect(tc);
+      // Grab the first or last 9 px to trim that edge; anywhere else moves the clip.
+      const edge = e.clientX - r0.left < 9 ? 'l' : r0.right - e.clientX < 9 ? 'r' : '';
+      const s0 = c.start, e0 = c.end;
+      dragPointer(e, x => {
+        const dt = (x - e.clientX) / rect(lane).width * DUR1;
+        if (edge === 'l') c.start = Math.max(0, Math.min(e0 - .3, s0 + dt));
+        else if (edge === 'r') c.end = Math.max(c.start + .3, Math.min(DUR1, e0 + dt));
+        else { const d = Math.max(-s0, Math.min(DUR1 - e0, dt)); c.start = s0 + d; c.end = e0 + d; }
+        refresh1();
+      });
+      return;
+    }
     if (t.closest('.tl-ruler')) {
       // Scrubbing pauses the clock while the pointer is down, then restores the
       // state it had before: dragging alone must not start playback.
@@ -782,6 +803,28 @@ function bindA2() {
       takeOver(); st.playing = false;
       const f = x => { const L = rect($('#tl .tl-ruler')); st.t = Math.max(0, Math.min(DUR1, (x - L.left) / L.width * DUR1)); };
       f(e.clientX); dragPointer(e, f, () => { st.playing = resume; }); return;
+    }
+    if (t.closest('#hLeak')) {
+      const lk = st.clips.leak; if (!lk) return;
+      takeOver(); lk.pos = lk.pos || [0, 0];
+      const m = rect($('#mon')), p0 = [...lk.pos];
+      dragPointer(e, (x, y) => {
+        lk.pos = [Math.max(-.16, Math.min(.16, p0[0] + (x - e.clientX) / m.width)),
+                  Math.max(-.16, Math.min(.16, p0[1] + (y - e.clientY) / m.height))];
+        refresh1();
+      });
+      return;
+    }
+    if (t.closest('#mon') && !t.closest('#lTitle')) {
+      const f = st.clips.foot; if (!f) return;
+      takeOver(); f.pos = f.pos || [0, 0];
+      const m = rect($('#mon')), p0 = [...f.pos];
+      dragPointer(e, (x, y) => {
+        f.pos = [Math.max(-.045, Math.min(.045, p0[0] + (x - e.clientX) / m.width)),
+                 Math.max(-.045, Math.min(.045, p0[1] + (y - e.clientY) / m.height))];
+        refresh1();
+      });
+      return;
     }
     if (t === te && document.activeElement !== te) {
       takeOver(); e.preventDefault();

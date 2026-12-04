@@ -236,8 +236,8 @@
 .editable .ttl:hover{outline:1px solid rgba(63,208,255,.8);outline-offset:3px}
 .mon-full,.mon-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s;pointer-events:none}
 .mon-full.show,.mon-vid.show{opacity:1}
-.mon-badge,.mon-time{position:absolute;top:9px;font:.66rem "JetBrains Mono",monospace;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;color:#ddd;backdrop-filter:blur(6px);z-index:5}
-.mon-badge{left:9px}.mon-time{right:9px}
+.mon-badge,.mon-time{position:absolute;top:9px;pointer-events:none;font:.66rem "JetBrains Mono",monospace;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;color:#ddd;backdrop-filter:blur(6px);z-index:5}
+.mon-badge{left:9px}.mon-time{right:9px;top:auto;bottom:9px}
 .mon-play{position:absolute;left:9px;bottom:9px;z-index:5;border:0;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;font-size:.7rem;padding:4px 8px;cursor:pointer}
 .tl{margin-top:10px;background:#101018;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px 10px;font:.66rem "JetBrains Mono",monospace;user-select:none}
 .tl-bc{color:#8c8ca6;margin-bottom:6px;display:flex;gap:6px;align-items:center}
@@ -260,9 +260,18 @@
 .tclip.seq{background-color:#6b52e0;background-position:0 0,left center;background-size:100% 100%,auto 100%;background-repeat:no-repeat,repeat-x}
 .tclip.off{opacity:.28}
 .tclip .kf{margin-left:6px;color:rgba(255,255,255,.7);font-size:.55rem}
-.editable .tclip[data-c="title"]{cursor:ew-resize}
+.editable .tclip[data-c]{cursor:ew-resize}
 .tclip[data-open]{cursor:pointer}
 .tclip[data-open]:hover{box-shadow:inset 0 0 0 1px #fff}
+
+/* draggable layer handle (the light leak) and pan cursor */
+.lay-h{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;z-index:6;
+  background:rgba(63,208,255,.9);box-shadow:0 0 0 3px rgba(63,208,255,.22),0 0 12px rgba(63,208,255,.75);
+  opacity:0;pointer-events:none;transition:opacity .3s,transform .2s;cursor:grab;z-index:4}
+.editable .lay-h{opacity:1;pointer-events:auto}
+.lay-h:hover{transform:scale(1.18)}
+.editable #mon{cursor:grab}
+.editable #mon:active{cursor:grabbing}
 .tl-ph{position:absolute;top:0;bottom:0;width:2px;background:#ff4d5e;left:0;pointer-events:none;box-shadow:0 0 8px #ff4d5e;z-index:3}
 .tl-ph::before{content:"";position:absolute;top:0;left:-4px;border:5px solid transparent;border-top-color:#ff4d5e}
 .ehint{margin-top:9px;font-size:.72rem;color:#b5b5cb;display:flex;flex-wrap:wrap;gap:6px;opacity:0;transition:.5s}
