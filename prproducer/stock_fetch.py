@@ -14,21 +14,32 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import time
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 SYSTEM = ROOT / 'schemas/tool_schema_v3/system_prompt.txt'
 
 
-def fetch_to_path(url: str, target: Path, *, timeout: float = 180) -> int:
-    """Write one complete media response into a new file; never overwrite."""
+def fetch_to_path(url: str, target: Path, *, timeout: float = 180, deadline: float | None = None) -> int:
+    """Write one complete media response into a new file; never overwrite.
+
+    ``timeout`` is the socket timeout, which every successful read resets, so on its
+    own it only catches a connection that goes completely silent. A CDN that trickles
+    a few KB/s keeps the socket alive and the download never returns. ``deadline``
+    bounds the whole transfer in wall-clock seconds so such a source fails and the
+    caller can move to another candidate instead of hanging.
+    """
     target = Path(target)
     if target.exists() or target.is_symlink():
         raise FileExistsError(f'Download target already exists: {target}')
+    if deadline is None:
+        deadline = float(os.environ.get('PRPRODUCER_FETCH_DEADLINE_SECONDS', 900))
     request = Request(url, headers={'User-Agent': os.environ.get('PRPRODUCER_USER_AGENT', 'PRProducer/1.0')})
     written = 0
     digest = hashlib.sha256()
     partial = target.with_name(target.name + '.partial')
+    started = time.monotonic()
     try:
         with urlopen(request, timeout=timeout) as response, partial.open('xb') as handle:
             expected = response.headers.get('Content-Length')
@@ -39,6 +50,10 @@ def fetch_to_path(url: str, target: Path, *, timeout: float = 180) -> int:
                 handle.write(chunk)
                 digest.update(chunk)
                 written += len(chunk)
+                elapsed = time.monotonic() - started
+                if deadline > 0 and elapsed > deadline:
+                    raise IOError(f'Download exceeded {deadline:g}s: {written} bytes in '
+                                  f'{elapsed:.0f}s ({written / elapsed / 1024:.1f} KiB/s) from {url}')
         if expected and expected.isdigit() and int(expected) != written:
             raise IOError(f'Truncated download: {written}/{expected} bytes from {url}')
         if not written:
