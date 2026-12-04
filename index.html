@@ -21,6 +21,10 @@
   .venue { font-weight:600; margin-bottom:20px; }
   .btns a { display:inline-block; margin:4px 6px; padding:9px 20px; border-radius:999px; background:var(--fg); color:#fff; text-decoration:none; font-size:.95rem; }
   .btns a.off { background:#c7c7cc; pointer-events:none; }
+  .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .vcard video{width:100%;border-radius:10px;display:block;background:#000}
+  .vl{text-align:center;color:var(--muted);font-size:.9rem;margin-top:4px}
+  @media(max-width:800px){.vgrid{grid-template-columns:repeat(2,1fr)}}
   section { padding:40px 0; }
   section.alt { background:var(--soft); }
   h2 { font-size:1.8rem; text-align:center; margin:0 0 20px; }
@@ -74,6 +78,27 @@
   </div>
 </header>
 
+<section class="wrap showcase"><h2>Videos Created by PRProducer</h2><div class="vgrid"><div class="vcard"><video src="static/video/ours_comp_01.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Wedding</div></div><div class="vcard"><video src="static/video/ours_comp_06.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Coffee</div></div><div class="vcard"><video src="static/video/ours_comp_047.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Sports</div></div><div class="vcard"><video src="static/video/ours_comp_032.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Photography</div></div><div class="vcard"><video src="static/video/ours_comp_02.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Travel</div></div><div class="vcard"><video src="static/video/ours_comp_112.mp4" muted loop playsinline preload="metadata" controls></video><div class="vl">Pet</div></div></div></section>
+
+<section class="flow" id="flow">
+  <div class="fl-wrap">
+    <div class="fl-kicker">HOW IT WORKS</div>
+    <h2>From One Sentence to an Editable Project</h2>
+    <p class="fl-sub">One real request (comp_01) through PRProducer: the query becomes visual concepts and a nested sequence plan, the asset captions become guidance, and the guidance is decoded step by step into a Premiere Pro project that stays editable.</p>
+    <div class="fl-tabs">
+      <button class="fl-tab"><span class="n">I</span><span class="tt">Visual Concepts &amp; Sequence Plan</span><span class="ts">AssetCollector</span><i class="bar"><b></b></i></button>
+      <button class="fl-tab"><span class="n">II</span><span class="tt">Editing Guidance</span><span class="ts">EditPlanner</span><i class="bar"><b></b></i></button>
+      <button class="fl-tab"><span class="n">III</span><span class="tt">Autoregressive, Editable Composition</span><span class="ts">PREditor + ToolExecutor</span><i class="bar"><b></b></i></button>
+    </div>
+    <div class="fl-stage">
+      <div class="act" id="act0"></div>
+      <div class="act" id="act1"></div>
+      <div class="act" id="act2"></div>
+    </div>
+    <div class="fl-ctrl"><button id="flReplay">↺ Replay</button><button id="flPause">❚❚ Pause</button><button id="flNext">Next act →</button></div>
+  </div>
+</section>
+
 <section class="wrap">
   <figure>
     <img src="static/Teaser_20261117_wechat_v2.png" alt="Teaser">
@@ -103,24 +128,7 @@
 </section>
 
 
-<section class="flow" id="flow">
-  <div class="fl-wrap">
-    <div class="fl-kicker">HOW IT WORKS</div>
-    <h2>From One Sentence to an Editable Project</h2>
-    <p class="fl-sub">One real request (comp_01) through PRProducer: the query becomes visual concepts and a nested sequence plan, the asset captions become guidance, and the guidance is decoded step by step into a Premiere Pro project that stays editable.</p>
-    <div class="fl-tabs">
-      <button class="fl-tab"><span class="n">I</span><span class="tt">Visual Concepts &amp; Sequence Plan</span><span class="ts">AssetCollector</span><i class="bar"><b></b></i></button>
-      <button class="fl-tab"><span class="n">II</span><span class="tt">Editing Guidance</span><span class="ts">EditPlanner</span><i class="bar"><b></b></i></button>
-      <button class="fl-tab"><span class="n">III</span><span class="tt">Autoregressive, Editable Composition</span><span class="ts">PREditor + ToolExecutor</span><i class="bar"><b></b></i></button>
-    </div>
-    <div class="fl-stage">
-      <div class="act" id="act0"></div>
-      <div class="act" id="act1"></div>
-      <div class="act" id="act2"></div>
-    </div>
-    <div class="fl-ctrl"><button id="flReplay">↺ Replay</button><button id="flPause">❚❚ Pause</button><button id="flNext">Next act →</button></div>
-  </div>
-</section>
+
 
 <section>
   <div class="wrap">
@@ -180,5 +188,6 @@
 <footer>Draft project page · not for distribution</footer>
 
 <script src="static/flow/flow.js"></script>
+<script>(function(){var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.play().catch(function(){})}else{e.target.pause()}})},{threshold:.4});document.querySelectorAll(".vcard video").forEach(function(x){o.observe(x)})})();</script>
 </body>
 </html>
