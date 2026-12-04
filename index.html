@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PRProducer: Automated Video Creation with a Human-Like Creative Workflow</title>
+<style>
+  :root { --fg:#1d1d1f; --muted:#6e6e73; --accent:#5b3fd1; --bg:#ffffff; --soft:#f5f5f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--fg); background:var(--bg); line-height:1.6; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  header { text-align:center; padding:64px 0 32px; }
+  h1 { font-size:2.6rem; line-height:1.2; margin:0 0 12px; }
+  h1 .name { color:var(--accent); }
+  .authors { color:var(--fg); font-size:1.08rem; margin:14px 0 4px; line-height:1.9; }
+  .authors span { margin:0 9px; white-space:nowrap; }
+  .authors sup, .affils sup, .roles sup { font-size:.68em; color:var(--muted); }
+  .affils { color:var(--muted); margin:2px 0 2px; }
+  .affils span { margin:0 10px; white-space:nowrap; }
+  .roles { color:var(--muted); font-size:.85rem; margin-bottom:10px; }
+  .venue { font-weight:600; margin-bottom:20px; }
+  .btns a { display:inline-block; margin:4px 6px; padding:9px 20px; border-radius:999px; background:var(--fg); color:#fff; text-decoration:none; font-size:.95rem; }
+  .btns a.off { background:#c7c7cc; pointer-events:none; }
+  section { padding:40px 0; }
+  section.alt { background:var(--soft); }
+  h2 { font-size:1.8rem; text-align:center; margin:0 0 20px; }
+  h3 { font-size:1.2rem; margin:28px 0 10px; }
+  p { margin:0 0 14px; }
+  .lead { max-width:880px; margin:0 auto; text-align:justify; }
+  figure { margin:18px 0; }
+  figure img { width:100%; border-radius:10px; box-shadow:0 2px 14px rgba(0,0,0,.08); background:#fff; }
+  figcaption { color:var(--muted); font-size:.92rem; margin-top:8px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 1px 8px rgba(0,0,0,.06); }
+  .card b { color:var(--accent); }
+  .stats { display:flex; justify-content:center; gap:40px; flex-wrap:wrap; margin:20px 0; }
+  .stat { text-align:center; } .stat .n { font-size:2rem; font-weight:700; color:var(--accent); } .stat .l { color:var(--muted); font-size:.9rem; }
+  table { border-collapse:collapse; margin:10px auto; font-size:.93rem; }
+  th,td { padding:6px 12px; border-bottom:1px solid #e5e5ea; text-align:center; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.ours td { font-weight:700; color:var(--accent); }
+  .todo { border:2px dashed #ff9f0a; border-radius:12px; padding:28px; text-align:center; color:#b25d00; background:#fff8ec; }
+  pre { background:#1d1d1f; color:#f5f5f7; padding:16px; border-radius:10px; overflow-x:auto; font-size:.85rem; }
+  footer { text-align:center; color:var(--muted); font-size:.85rem; padding:30px 0 50px; }
+  @media (max-width:800px){ .grid4{grid-template-columns:1fr 1fr;} h1{font-size:1.9rem;} }
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/flow/flow.css">
+</head>
+<body>
+
+<header class="wrap">
+  <h1><span class="name">PRProducer</span>: Automated Video Creation<br>with a Human-Like Creative Workflow</h1>
+  <div class="authors">
+    <span>Tingshu Mou<sup>1,2,*</sup></span>
+    <span>Jiayu Li<sup>1,*</sup></span>
+    <span>Xincheng Shuai<sup>1</sup></span>
+    <span>Wei Cheng<sup>2</sup></span>
+    <span>Yixiao Fang<sup>2,&dagger;</sup></span>
+    <span>Xianfang Zeng<sup>2</sup></span><br>
+    <span>Yuchen Zhang<sup>3</sup></span>
+    <span>Yiying Yang<sup>1</sup></span>
+    <span>Tiehua Zhang<sup>4</sup></span>
+    <span>Gang Yu<sup>2,&Dagger;</sup></span>
+    <span>Xingjun Ma<sup>1,&Dagger;</sup></span>
+  </div>
+  <div class="affils"><span><sup>1</sup>Fudan University</span><span><sup>2</sup>StepFun</span><span><sup>3</sup>Shanghai Jiao Tong University</span><span><sup>4</sup>Tongji University</span></div>
+  <div class="roles"><sup>*</sup>Equal contribution &nbsp; <sup>&dagger;</sup>Project lead &nbsp; <sup>&Dagger;</sup>Corresponding authors</div>
+  <div class="btns">
+    <a class="off" href="#">📄 Paper</a>
+    <a class="off" href="#">💻 GitHub</a>
+  </div>
+</header>
+
+<section class="wrap">
+  <figure>
+    <img src="static/Teaser_20261117_wechat_v2.png" alt="Teaser">
+    <figcaption>PRProducer translates a user instruction into a fully editable Premiere Pro project, composing collected assets into a nested sequence hierarchy with fine-grained timing, layout, and animated effects.</figcaption>
+  </figure>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Abstract</h2>
+    <p class="lead">Video creation is a creative process central to applications such as advertising, marketing, and digital storytelling. However, building an automated system that faithfully translates user intentions into editable video projects remains challenging. Although recent approaches employ video generation models and multimodal large language models to assist video creation, they often simplify professional editing workflows, limiting control over composition and subsequent editing. To address these limitations, we introduce <b>PRProducer</b>, an automated video creation system that follows the creative workflow of professional editors. Through four specialized components, PRProducer collects assets based on user instructions, organizes them into a nested sequence hierarchy, and formulates editing guidance for each asset according to the available content and editing goals. Conditioned on this guidance and the current composition, it predicts and executes tool calls to progressively compose an editable video project. To equip the system with tool-use capabilities, we construct <b>CreativePR</b>, a dataset of 10,504 video projects with annotated operation traces spanning diverse creation tasks and visual styles, enabling the model to learn professional editing procedures. Extensive experiments demonstrate that PRProducer outperforms existing methods across diverse video creation and composition tasks, enabling non-specialists to create high-quality, editable videos.</p>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Method</h2>
+  <figure>
+    <img src="static/Method_20261117_updated.png" alt="Method overview">
+    <figcaption>Overview of PRProducer. Sequences are composed bottom-up; within each sequence, assets are inserted iteratively.</figcaption>
+  </figure>
+  <div class="grid4">
+    <div class="card"><b>AssetCollector</b><p>Plans a film style and a nested sequence hierarchy from the user instruction, then retrieves, generates, reviews, mattes, and captions the assets.</p></div>
+    <div class="card"><b>EditPlanner</b><p>Uses each sequence goal and the asset captions to write step-level guidance: function, relations, timing, layout, and effects.</p></div>
+    <div class="card"><b>PREditor</b><p>A multimodal model that reads the asset, the guidance, the current metadata and render, and predicts the tool calls of each insertion.</p></div>
+    <div class="card"><b>ToolExecutor</b><p>Executes the tool calls in Adobe Premiere Pro, producing an editable PRPROJ project and its rendered video.</p></div>
+  </div>
+</section>
+
+
+<section class="flow" id="flow">
+  <div class="fl-wrap">
+    <div class="fl-kicker">HOW IT WORKS</div>
+    <h2>From One Sentence to an Editable Project</h2>
+    <p class="fl-sub">One real request (comp_01) through PRProducer: the query becomes visual concepts and a nested sequence plan, the asset captions become guidance, and the guidance is decoded step by step into a Premiere Pro project that stays editable.</p>
+    <div class="fl-tabs">
+      <button class="fl-tab"><span class="n">I</span><span class="tt">Visual Concepts &amp; Sequence Plan</span><span class="ts">AssetCollector</span><i class="bar"><b></b></i></button>
+      <button class="fl-tab"><span class="n">II</span><span class="tt">Editing Guidance</span><span class="ts">EditPlanner</span><i class="bar"><b></b></i></button>
+      <button class="fl-tab"><span class="n">III</span><span class="tt">Autoregressive, Editable Composition</span><span class="ts">PREditor + ToolExecutor</span><i class="bar"><b></b></i></button>
+    </div>
+    <div class="fl-stage">
+      <div class="act" id="act0"></div>
+      <div class="act" id="act1"></div>
+      <div class="act" id="act2"></div>
+    </div>
+    <div class="fl-ctrl"><button id="flReplay">↺ Replay</button><button id="flPause">❚❚ Pause</button><button id="flNext">Next act →</button></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>CreativePR Dataset</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">10,504</div><div class="l">PRPROJ projects</div></div>
+      <div class="stat"><div class="n">46</div><div class="l">editing tools</div></div>
+      <div class="stat"><div class="n">5</div><div class="l">guidance fields per step</div></div>
+    </div>
+    <figure>
+      <img src="static/prproj_hierarchy_refined_20261117_v4.png" alt="PRPROJ hierarchy">
+      <figcaption>The sequence–track–clip hierarchy of a PRPROJ project.</figcaption>
+    </figure>
+    <figure>
+      <img src="static/data_distribution.png" alt="Dataset statistics">
+      <figcaption>Statistics of CreativePR across tasks, styles, and hierarchy complexity.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Results</h2>
+  <h3>Video creation from user instructions</h3>
+  <figure>
+    <img src="static/main_showcase_comp01_comp066_qwen_manual_20261117.png" alt="Video creation comparison">
+    <figcaption>Comparison with Qwen-MM-Edit, VideoAgent, and Wan3.0. Frames: Scene 1, three frames of the transition, Scene 2, and the finale.</figcaption>
+  </figure>
+
+  <h3>Quantitative comparison (VLM / Human, 1–9)</h3>
+  <table>
+    <tr><th>Method</th><th>Timing</th><th>Layout</th><th>Richness</th><th>Transition</th><th>Realism</th><th>Avg.</th></tr>
+    <tr class="ours"><td>Ours</td><td>8.16 / 7.42</td><td>8.23 / 7.14</td><td>7.74 / 7.42</td><td>7.69 / 7.78</td><td>7.85 / 7.65</td><td>7.94 / 7.48</td></tr>
+    <tr><td>Qwen-MM-Edit</td><td>7.95 / 7.24</td><td>8.19 / 6.42</td><td>7.42 / 6.25</td><td>5.84 / 5.78</td><td>7.81 / 7.41</td><td>7.44 / 6.62</td></tr>
+    <tr><td>Wan3.0</td><td>8.01 / 7.26</td><td>8.14 / 6.59</td><td>7.15 / 7.03</td><td>6.06 / 5.95</td><td>6.03 / 5.77</td><td>7.08 / 6.52</td></tr>
+    <tr><td>MiniMax H3</td><td>7.59 / 6.72</td><td>7.47 / 6.33</td><td>6.66 / 6.17</td><td>6.07 / 5.89</td><td>6.85 / 5.76</td><td>6.93 / 6.17</td></tr>
+    <tr><td>VideoAgent</td><td>7.82 / 6.83</td><td>8.00 / 5.91</td><td>5.87 / 5.48</td><td>5.51 / 5.48</td><td>7.55 / 7.30</td><td>6.95 / 6.20</td></tr>
+    <tr><td>Ours + DS Editor</td><td>5.42 / 6.07</td><td>6.06 / 4.14</td><td>5.81 / 4.69</td><td>4.89 / 2.98</td><td>7.18 / 7.29</td><td>5.87 / 5.03</td></tr>
+    <tr><td>MoneyPrinterTurbo</td><td>3.44 / 1.73</td><td>6.13 / 2.26</td><td>4.48 / 1.32</td><td>4.70 / 4.13</td><td>6.82 / 5.83</td><td>5.11 / 3.05</td></tr>
+  </table>
+
+  <h3>User study</h3>
+  <figure><img src="static/supp_user_study.png" alt="User study"><figcaption>Distribution of human scores (5 annotators, 20 queries, 7 methods).</figcaption></figure>
+
+  <h3>Video composition on CreativePR</h3>
+  <figure><img src="static/sequence_showcase_title1295983_manual.png" alt="Composition showcase"><figcaption>Logo reveal, lower third, title, transition, and slideshow composed by PREditor.</figcaption></figure>
+  <table>
+    <tr><th>Method</th><th>Timing</th><th>Layout</th><th>Effect</th><th>Relation</th><th>Avg.</th></tr>
+    <tr class="ours"><td>Ours</td><td>0.851</td><td>0.722</td><td>0.614</td><td>0.824</td><td>0.753</td></tr>
+    <tr><td>Ours + DS Editor</td><td>0.759</td><td>0.372</td><td>0.199</td><td>0.441</td><td>0.443</td></tr>
+    <tr><td>Qwen-MM-Edit</td><td>0.408</td><td>0.423</td><td>0.100</td><td>0.267</td><td>0.300</td></tr>
+  </table>
+
+  <h3>Generalization: advertisement creation on GenAD-Bench</h3>
+  <figure><img src="static/genad_showcase.png" alt="GenAD showcase"><figcaption>Automotive, kitchen appliance, and pet food advertisements. Avg. score 75.93 vs. 68.5 for the strongest baseline.</figcaption></figure>
+</section>
+
+<footer>Draft project page · not for distribution</footer>
+
+<script src="static/flow/flow.js"></script>
+</body>
+</html>
