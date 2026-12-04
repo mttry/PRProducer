@@ -3,7 +3,7 @@
   <p>
     <a href="https://arxiv.org/abs/2612.05608"><img src="https://img.shields.io/badge/arXiv-2612.05608-b31b1b.svg?logo=arxiv&logoColor=white" alt="arXiv"/></a>
     <a href="https://mttry.github.io/PRProducer/"><img src="https://img.shields.io/badge/Project-Page-blue.svg?logo=googlechrome&logoColor=white" alt="Project"/></a>
-    <a href="#"><img src="https://img.shields.io/badge/PREditor-coming%20soon-yellow.svg?logo=huggingface&logoColor=white" alt="Model"/></a>
+    <a href="https://huggingface.co/multiitsuki/PREditor"><img src="https://img.shields.io/badge/PREditor-LoRA-yellow.svg?logo=huggingface&logoColor=white" alt="Model"/></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green.svg" alt="License"/></a>
   </p>
   <p>
@@ -39,10 +39,11 @@
 
 ## News
 
-- **2026-12**: The paper is on [arXiv](https://arxiv.org/abs/2612.05608) and the
+- **2026-12**: The PREditor LoRA adapter is on
+  [Hugging Face](https://huggingface.co/multiitsuki/PREditor). The paper is on
+  [arXiv](https://arxiv.org/abs/2612.05608) and the
   [project page](https://mttry.github.io/PRProducer/) is live.
 - **2026-11**: Code for inference, data construction, training, and evaluation is released.
-  PREditor weights will follow.
 
 ## Method
 
@@ -274,8 +275,13 @@ The paper's components map onto these modules as described in
 | Resource | Status | Link |
 | --- | --- | --- |
 | Code | Released | this repository |
-| PREditor checkpoint (SFT, checkpoint-6830) | Coming soon | — |
+| PREditor LoRA adapter (SFT, checkpoint-6830) | Released | [multiitsuki/PREditor](https://huggingface.co/multiitsuki/PREditor) |
 | CreativePR | Not released | built from licensed projects and media; see [`docs/data.md`](docs/data.md) |
+
+The adapter is published on its own, to be applied to `Qwen/Qwen3.5-9B`. Load its
+tokenizer rather than the base model's: training added 243 tokens that the base
+tokenizer does not contain, and the model cannot read or emit a tool call without
+them. The adapter repository documents the merge and the serving steps.
 
 ## Citation
 
