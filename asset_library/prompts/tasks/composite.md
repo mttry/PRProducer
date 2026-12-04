@@ -216,11 +216,15 @@ Design the end card yourself; this is guidance, not a template:
   tagline below that) with a clear gap between them: the logo's lower edge must sit above the
   brand name's upper edge, never behind or overlapping the lettering. Keep the group compact
   enough to read as one unit.
-- spatial_layout: state each element's horizontal and vertical position, where it sits relative
-  to its neighbour in the stack (the brand name below the logo, the tagline below the brand name,
-  each with a clear gap; a position relative to the canvas alone leaves the elements on top of
-  one another), and its extent with the usual extent words (narrow/moderate/broad horizontal,
-  short/moderate/tall vertical). The brand name is normally the widest text.
+- spatial_layout: give the horizontal position, then the vertical one for the element that leads
+  the stack, and for each element below it only where it sits relative to the neighbour above
+  (the brand name below the logo, the tagline below the brand name, each with a clear gap; a
+  position relative to the canvas alone leaves the elements on top of one another). Do not also
+  give a stacked element a canvas position such as the vertical centre or the middle of the frame:
+  the element above already occupies it, and the two positions cannot both hold once that element
+  is scaled up. A region word such as "in the lower region" is fine. State its extent with the
+  usual extent words (narrow/moderate/broad horizontal, short/moderate/tall vertical). The brand
+  name is normally the widest text.
 - Timing: the backdrop holds the whole scene. The brand group enters early, one element after
   another in the opening portion, each with a brief entrance, and every element stays fully
   visible to the end of the sequence. Never hold the brand back until the closing beat or

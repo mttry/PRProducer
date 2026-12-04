@@ -47,6 +47,15 @@ CAPTION_EXTENT = re.compile(r'\b(?:narrow|small|compact|slim)\s+horizontal|'
                             r'\bmoderate\s+horizontal\s+and\s+short\s+vertical', re.I)
 FINALE_BELOW = re.compile(r'\b(?:below|beneath|under(?:neath)?)\s+(?!(?:the\s+)?(?:vertical\s+|horizontal\s+)?'
                           r'(?:cent(?:er|re)|middle|midline|frame|canvas)\b)', re.I)
+# A stacked finale element is placed by its relation to the one above it, which already holds the
+# vertical centre. Also claiming that centre ("centered horizontally and slightly below the vertical
+# center, ... it sits below the monogram") gives two positions that cannot both hold once the logo is
+# scaled up, and the element lands inside it. "Centered horizontally" alone is expected and fine.
+FINALE_CENTRE = re.compile(
+    r'\bvertical\s+cent(?:er|re)\b'
+    r'|\b(?:dead|exactly?)\s+cent(?:er|re)\b'
+    r'|\bcent(?:er|re)(?:ed)?\s+(?:on|in|at)\s+(?:the\s+)?(?:frame|canvas|image)\b'
+    r'|\bmiddle\s+of\s+(?:the\s+)?(?:frame|canvas|image)\b', re.I)
 EXTENT_WORDS = re.compile(r'(?:narrow|moderate|broad|compact|small|large|wide|medium|slim)\s+horizontal', re.I)
 FINALE_BACKGROUNDS = ('continue_last', 'brand_backdrop')
 # Softening baked into a continued plate: the Editor rarely applies a strong enough blur itself.
@@ -671,6 +680,14 @@ def scene_validator(scene, style, plate_order, zones=None, title_contrast=None):
                     errors.append(f"Asset {lower['asset_order']} (finale): spatial_layout must place it below "
                                   f"asset {upper['asset_order']} (say what it sits below and that a clear gap "
                                   'separates them), not only relative to the canvas')
+                centre = FINALE_CENTRE.search(layout)
+                if centre:
+                    errors.append(
+                        f"Asset {lower['asset_order']} (finale): spatial_layout also claims the vertical centre "
+                        f"({centre.group()!r}) while asset {upper['asset_order']} sits there, so the two positions "
+                        'cannot both hold once that element is scaled up. Place it only by its relation to the '
+                        'element above it, optionally inside a region such as the lower region, and drop the '
+                        'vertical-centre wording')
             for item in foregrounds[:1] + texts:
                 layout = by_order[item['asset_order']]['spatial_layout']
                 if not EXTENT_WORDS.search(layout):

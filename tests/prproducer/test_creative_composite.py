@@ -233,6 +233,29 @@ class CompositeTest(unittest.TestCase):
         self.assertTrue(any('overlap' in e for e in errors), errors)
         self.assertTrue(any('starts together' in e for e in errors), errors)
 
+    def test_a_stacked_finale_element_may_not_also_claim_the_vertical_centre(self):
+        """Two positions that cannot both hold put the lettering inside the logo."""
+        below, centre = comp.FINALE_BELOW, comp.FINALE_CENTRE
+        # What the planner actually wrote for comp_01 and comp_06; both films overlapped.
+        for text in (
+                'Centered horizontally and slightly below the vertical center, with a broad horizontal '
+                'and short vertical extent. It sits below the monogram with a clear gap.',
+                'Centered horizontally and slightly below the vertical center. It sits directly below '
+                "the emblem with a clear gap between the emblem's lower edge and the lettering's upper edge."):
+            self.assertTrue(below.search(text), text)
+            self.assertTrue(centre.search(text), text)
+        # The tagline of the same plan placed itself by region and never overlapped.
+        good = ('Centered horizontally in the lower region, with a moderate horizontal and short '
+                'vertical extent. It sits below the brand name with a clear gap.')
+        self.assertTrue(below.search(good))
+        self.assertIsNone(centre.search(good))
+        # Horizontal centring alone is how every one of these is written and must stay legal.
+        self.assertIsNone(centre.search('Centered horizontally, sitting below the emblem with a clear gap.'))
+        for bad in ('Sits below the emblem but centered in the frame.',
+                    'Placed dead center, below the logo.',
+                    'In the middle of the canvas, below the emblem.'):
+            self.assertTrue(centre.search(bad), bad)
+
     def test_a_fade_is_recognised_however_the_planner_words_it(self):
         """The rule is that a decoration fades in and out, not which adverbs describe it."""
         fade_in, fade_out = comp.DECORATION_FADES
