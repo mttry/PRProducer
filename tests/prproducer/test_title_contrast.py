@@ -7,6 +7,23 @@ from unittest.mock import patch
 from prproducer import creative_composite as composite
 
 
+class TypographyColourNameTest(unittest.TestCase):
+    def test_a_hyphenated_colour_name_parses_and_normalises(self):
+        """A near-black title is a black title: the name is a gloss, the hex is what applies."""
+        from semantic_case_annotation.add_text_font_color_to_plan import normalize_function
+        function, error = normalize_function(
+            'Shows the heading. Set in a medium sans-serif typeface, near-black (#05080B).',
+            ['medium sans-serif'])
+        self.assertIsNone(error)
+        self.assertTrue(function.endswith('Set in a medium sans-serif typeface, black (#05080B).'))
+
+    def test_a_missing_colour_name_is_still_rejected(self):
+        from semantic_case_annotation.add_text_font_color_to_plan import normalize_function
+        _, error = normalize_function(
+            'Shows the heading. Set in a medium sans-serif typeface, (#05080B).', ['medium sans-serif'])
+        self.assertIsNotNone(error)
+
+
 class TitleContrastTest(unittest.TestCase):
     def test_content_color_may_change_without_changing_shared_font_style(self):
         style = {'title_style': 'medium sans-serif', 'title_color': '#18323A',

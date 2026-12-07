@@ -74,7 +74,10 @@ STYLE_TABLE = Path(__file__).resolve().parents[1] / 'asset_library/prompts/text_
 WEIGHTS = ('thin', 'light', 'regular', 'medium', 'bold', 'black')
 WIDTHS = ('condensed', 'normal', 'extended')
 CATEGORIES = ('sans-serif', 'serif', 'slab serif', 'script', 'handwritten', 'display', 'monospace')
-SENTENCE = re.compile(r'\s*Set in an? (?P<style>[a-z -]+?) typeface(?:, (?P<name>[a-z][a-z ]*) \((?P<hex>#[0-9A-Fa-f]{6})\))?\.\s*$')
+# A plain colour name can carry a hyphen ("near-black", "off-white"), which is more precise
+# than the canonical name and used to fail the parse outright. The name is a gloss: the hex is
+# what gets applied, and normalize_function rebuilds the canonical sentence from it afterwards.
+SENTENCE = re.compile(r'\s*Set in an? (?P<style>[a-z -]+?) typeface(?:, (?P<name>[a-z][a-z -]*?) \((?P<hex>#[0-9A-Fa-f]{6})\))?\.\s*$')
 
 
 SENTENCE_ANY_CASE = re.compile(SENTENCE.pattern, re.I)
