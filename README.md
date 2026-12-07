@@ -173,16 +173,19 @@ python asset_library/build_catalog_v2.py --help
 
 ```bash
 python -m prproducer.cli plan \
-  --query "A 12-second wedding announcement with warm typography and soft transitions." \
-  --case-id demo_01 --output-dir runs/demo_01 --width 1920 --height 1080 --fps 24
+  --query 'Create a warm, refined coffee brand short for EMBER: first show a cafe interior with the title "Make time for a good cup"; then show pour-over coffee brewing with the title "Pour and steam"; finally present a flame logo and "EMBER COFFEE". The film is about 10 seconds long.' \
+  --case-id comp_06 --output-dir runs/comp_06 --width 1920 --height 1080 --fps 24
 ```
+
+`comp_06` is one of the 200 instructions in
+[`eval/creation/queries.jsonl`](eval/creation/queries.jsonl); any of them can be passed here.
 
 **3. Serve PREditor and compose the project** (PREditor + ToolExecutor):
 
 ```bash
 bash scripts/serve_editor.sh /path/to/preditor-checkpoint
-python -m prproducer.cli render --plan runs/demo_01 --case-id demo_01 \
-  --output-dir runs/demo_01/render --width 1920 --height 1080 --fps 24
+python -m prproducer.cli render --plan runs/comp_06 --case-id comp_06 \
+  --output-dir runs/comp_06/render --width 1920 --height 1080 --fps 24
 ```
 
 `render` writes `run_manifest.json`, the per-step inputs, predictions and renders, and
