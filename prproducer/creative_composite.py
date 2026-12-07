@@ -89,11 +89,19 @@ DECORATION_REDUCED = re.compile(r'(?:reduced|partial(?:ly)?|semi[- ]?transparent
                                 r'[^.]*opacity|opacity[^.]*(?:reduced|partial|semi|low)', re.I)
 # "fades in", "fading it in", "fade-in" ... (10-27: "fading it in" was rejected three times).
 # A decoration has to fade in and fade out; how it is worded is the planner's business. Allow an
-# adverb or two between the verb and its particle ("fades fully out", "fades gently in"), and the
-# standard alternatives a film editor writes: fade up/down, and fading to transparent for the exit.
-DECORATION_FADES = (re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:in|up)\b|fade[- ]in', re.I),
-                    re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:out|down)\b|fade[- ]out|'
-                               r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,3}transparent\b', re.I))
+# adverb or two between the verb and its particle ("fades fully out", "fades gently in"), the
+# standard alternatives a film editor writes, and the phrasings that state the same thing without
+# the verb "fade": rising or appearing from invisible/transparent/zero opacity is a fade-in, and
+# dropping to transparent or falling to invisible is a fade-out.
+DECORATION_FADES = (
+    re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:in|up)\b|fade[- ]in'
+               r'|\b(?:ris(?:e|es|ing)|appear(?:s|ing)?|com(?:e|es|ing)|ramp(?:s|ing)?)\s+'
+               r'(?:\w+\s+){0,3}(?:from|out of)\s+(?:\w+\s+){0,2}(?:invisible|transparent|'
+               r'zero opacity|nothing)\b', re.I),
+    re.compile(r'\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,2}(?:out|down)\b|fade[- ]out'
+               r'|\bfad(?:e|es|ed|ing)\s+(?:\w+\s+){0,3}(?:transparent|invisible)\b'
+               r'|\b(?:drop(?:s|ping)?|fall(?:s|ing)?|sink(?:s|ing)?|dim(?:s|ming)?)\s+'
+               r'(?:\w+\s+){0,3}(?:to\s+)?(?:fully\s+)?(?:transparent|invisible|zero opacity)\b', re.I))
 
 MASK_WORDS = re.compile(r'matte|wipe|reveal', re.I)
 BANNED_IN_TRANSITION = re.compile(r'\btext\b|letters?|logo|typography', re.I)
