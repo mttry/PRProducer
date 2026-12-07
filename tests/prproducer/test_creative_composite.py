@@ -147,7 +147,8 @@ class CompositeTest(unittest.TestCase):
         del scenes[0]['target_seconds']
         self.assertTrue(any('positive number of seconds' in e
                             for e in comp.validate_composite_acquisition(plan, REQUEST)))
-        scenes[0]['target_seconds'] = 6     # scene length is the planner's choice
+        # The length is the planner's choice, within what the film can actually hold.
+        scenes[0]['target_seconds'] = 4
         self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
         scenes[0]['target_seconds'] = 0
         self.assertTrue(any('positive' in e for e in comp.validate_composite_acquisition(plan, REQUEST)))
@@ -276,6 +277,36 @@ class CompositeTest(unittest.TestCase):
         only_in = 'The layer fades in over the first half second and then holds until it is cut.'
         self.assertTrue(fade_in.search(only_in))
         self.assertFalse(fade_out.search(only_in))
+
+    def test_scene_lengths_must_leave_room_for_hand_offs_and_titles(self):
+        """Checked where the lengths are chosen: later they are fixed and no attempt can succeed."""
+        plan = inventory()
+        scenes = [s for s in plan['sequences'] if s['scene_role'] != 'main']
+        # A total that cannot fit the film once the minimum hand-offs are cut out of it.
+        inflated = copy.deepcopy(plan)
+        for scene, seconds in zip([s for s in inflated['sequences'] if s['scene_role'] != 'main'],
+                                  (5.0, 5.0, 6.0)):
+            scene['target_seconds'] = seconds
+        errors = comp.validate_composite_acquisition(inflated, REQUEST)
+        self.assertTrue(any('carries a title or logo' in e and 'hand-offs must take 4.00' in e
+                            for e in errors), errors)
+        # A middle scene too short to hold its title even with the minimum hand-offs.
+        starved = copy.deepcopy(plan)
+        for scene, seconds in zip([s for s in starved['sequences'] if s['scene_role'] != 'main'],
+                                  (3.0, 1.5, 3.0)):
+            scene['target_seconds'] = seconds
+        errors = comp.validate_composite_acquisition(starved, REQUEST)
+        self.assertTrue(any('carries a title or logo' in e for e in errors), errors)
+        # Overlaps may exceed the minimum, so a long total is not automatically a problem.
+        mild = copy.deepcopy(plan)
+        for scene, seconds in zip([s for s in mild['sequences'] if s['scene_role'] != 'main'],
+                                  (4.5, 4.5, 4.0)):
+            scene['target_seconds'] = seconds
+        self.assertEqual([e for e in comp.validate_composite_acquisition(mild, REQUEST)
+                          if 'add up' in e or 'carries a title' in e], [])
+        # The shipped shape is feasible and stays accepted.
+        self.assertEqual(comp.validate_composite_acquisition(plan, REQUEST), [])
+        self.assertEqual([s['target_seconds'] for s in scenes], [3.5, 3.5, 4.5])
 
     def test_hand_offs_must_leave_a_scene_time_to_hold_its_title(self):
         """Caught here, the planner can pick other overlaps; caught later it can only abort."""

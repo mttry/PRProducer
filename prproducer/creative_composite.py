@@ -232,6 +232,37 @@ def validate_composite_acquisition(plan, request):
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0:
             errors.append(f"{s['sequence_id']}: target_seconds must be a positive number of seconds")
     scene_ids = {s['sequence_id']: s['scene_role'] for s in seqs if s['scene_role'] != 'main'}
+    # Scene lengths have to leave room for the hand-offs that will later be placed between them,
+    # and for each scene's own title. Checked here, where the lengths are chosen, because by the
+    # time the main sequence is planned the lengths are fixed: a geometry that cannot work makes
+    # every later attempt fail no matter how the hand-offs are split.
+    scenes = [s for s in seqs if s['scene_role'] != 'main']
+    if not errors and len(scenes) >= 2:
+        total = sum(float(s['target_seconds']) for s in scenes)
+        # The film must fit inside MAX_FILM_SECONDS, so the hand-offs have to absorb at least this
+        # much. They may be longer than the minimum; it is this total that squeezes the scenes.
+        required = max(0.0, total - MAX_FILM_SECONDS)
+        overlap_capacity = sum(min(float(a['target_seconds']), float(b['target_seconds']))
+                               for a, b in zip(scenes, scenes[1:]))
+        if required > overlap_capacity + 1e-6:
+            errors.append(
+                f'The scenes add up to {total:.2f} s and the hand-offs can absorb at most '
+                f'{overlap_capacity:.2f} s, so the film cannot reach {MAX_FILM_SECONDS:g} s or less. '
+                f'Shorten the scene durations by {required - overlap_capacity:.2f} s or more')
+        for index, s in enumerate(scenes):
+            held = any(a.get('type') == 'text' or a.get('composition_role') == 'foreground'
+                       for a in s.get('assets') or [])
+            if not held:
+                continue
+            # A middle scene absorbs the whole required overlap; an end scene only its own hand-off.
+            absorbed = required if 0 < index < len(scenes) - 1 else MIN_HANDOFF_SECONDS
+            need = absorbed + 0.2 + MIN_TEXT_SECONDS
+            if float(s['target_seconds']) < need - 1e-6:
+                errors.append(
+                    f"{s['sequence_id']} lasts {float(s['target_seconds']):.2f} s and carries a title or logo, "
+                    f'but the hand-offs must take {absorbed:.2f} s to keep the film within '
+                    f'{MAX_FILM_SECONDS:g} s, leaving it under the {MIN_TEXT_SECONDS} s a title needs. '
+                    f'Make this scene at least {need:.2f} s or shorten the other scenes')
     refs = [a.get('source_sequence_id') for a in main['assets'] if a.get('type') == 'sequence']
     if sorted(refs) != sorted(scene_ids):
         errors.append(f'Main must place every scene exactly once; places {refs}, scenes {sorted(scene_ids)}')
