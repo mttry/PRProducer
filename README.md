@@ -193,13 +193,10 @@ requires the UXP helpers in [`data_pipeline/prproj_reader/`](data_pipeline/prpro
 
 ### Reproducibility
 
-The same instruction does not produce the same film twice, and will not reproduce the films shown
-in the paper. Retrieval queries a live stock API whose results change over time, image and video
-generation is sampled without a fixed seed, the planning endpoints are not bit-reproducible even
-at temperature 0, and a rejected prediction is re-sampled at a higher temperature, after which the
-run diverges. What *is* reproducible is a run directory: `creative_plan.json` and
-`prepared_assets.json` freeze the assets and the plan, each step's prediction is checkpointed, and
-`render --resume` replays them.
+The same instruction does not produce the same film twice: retrieval reads a live stock API and
+the generative steps are sampled, so planning is not repeatable. A **run directory** is: its plan
+and prepared assets are frozen and `render --resume` replays them exactly. See
+[`docs/reproducibility.md`](docs/reproducibility.md).
 
 ## Training
 
